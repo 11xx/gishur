@@ -12,9 +12,36 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static void write_byte_raw(unsigned char *dst, size_t index, unsigned char value) {
-    volatile unsigned char *slot = &dst[index];
-    *slot = value;
+#if defined(__wasm__) && defined(__wasm_bulk_memory__)
+#define SUHUSH_NO_LIBCALL
+#elif defined(__clang__) && defined(__has_attribute)
+#if __has_attribute(no_builtin)
+#define SUHUSH_NO_LIBCALL __attribute__((no_builtin("memcpy", "memset", "memmove")))
+#endif
+#elif defined(__GNUC__)
+#define SUHUSH_NO_LIBCALL __attribute__((optimize("no-tree-loop-distribute-patterns")))
+#endif
+#ifndef SUHUSH_NO_LIBCALL
+#define SUHUSH_NO_LIBCALL
+#endif
+
+SUHUSH_NO_LIBCALL static void fill_bytes(unsigned char *restrict out, unsigned char byte, size_t len) {
+#if defined(__wasm__) && !defined(__wasm_bulk_memory__) && defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+    for (size_t i = 0U; i < len; i++) {
+        out[i] = byte;
+    }
+}
+
+SUHUSH_NO_LIBCALL static void copy_bytes_fwd(unsigned char *restrict out, const unsigned char *restrict in,
+                                             size_t len) {
+#if defined(__wasm__) && !defined(__wasm_bulk_memory__) && defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
+    for (size_t i = 0U; i < len; i++) {
+        out[i] = in[i];
+    }
 }
 
 bool SUHUSH_SYM(storage_init)(void *ptr, size_t size, size_t alignment, SUHUSH_SYM(storage_kind) kind,
@@ -67,38 +94,28 @@ bool SUHUSH_SYM(storage_slice)(SUHUSH_SYM(storage) storage, size_t offset, size_
     return true;
 }
 
-void SUHUSH_SYM(zero)(void *dst, size_t len) {
+SUHUSH_NO_LIBCALL void SUHUSH_SYM(zero)(void *dst, size_t len) {
     if (len == 0U || dst == NULL) {
         return;
     }
-    unsigned char *bytes = (unsigned char *)dst;
-    for (size_t i = 0U; i < len; i++) {
-        write_byte_raw(bytes, i, 0U);
-    }
+    fill_bytes((unsigned char *)dst, 0U, len);
 }
 
-void SUHUSH_SYM(fill)(void *dst, unsigned char byte, size_t len) {
+SUHUSH_NO_LIBCALL void SUHUSH_SYM(fill)(void *dst, unsigned char byte, size_t len) {
     if (len == 0U || dst == NULL) {
         return;
     }
-    unsigned char *bytes = (unsigned char *)dst;
-    for (size_t i = 0U; i < len; i++) {
-        write_byte_raw(bytes, i, byte);
-    }
+    fill_bytes((unsigned char *)dst, byte, len);
 }
 
-void SUHUSH_SYM(copy)(void *dst, const void *src, size_t len) {
+SUHUSH_NO_LIBCALL void SUHUSH_SYM(copy)(void *dst, const void *src, size_t len) {
     if (len == 0U || dst == NULL || src == NULL || dst == src) {
         return;
     }
-    unsigned char *out = (unsigned char *)dst;
-    const unsigned char *in = (const unsigned char *)src;
-    for (size_t i = 0U; i < len; i++) {
-        write_byte_raw(out, i, in[i]);
-    }
+    copy_bytes_fwd((unsigned char *)dst, (const unsigned char *)src, len);
 }
 
-void SUHUSH_SYM(move)(void *dst, const void *src, size_t len) {
+SUHUSH_NO_LIBCALL void SUHUSH_SYM(move)(void *dst, const void *src, size_t len) {
     if (len == 0U || dst == NULL || src == NULL || dst == src) {
         return;
     }
@@ -107,12 +124,18 @@ void SUHUSH_SYM(move)(void *dst, const void *src, size_t len) {
     uintptr_t dst_addr = (uintptr_t)dst;
     uintptr_t src_addr = (uintptr_t)src;
     if (dst_addr < src_addr || dst_addr - src_addr >= (uintptr_t)len) {
+#if defined(__wasm__) && !defined(__wasm_bulk_memory__) && defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
         for (size_t i = 0U; i < len; i++) {
-            write_byte_raw(out, i, in[i]);
+            out[i] = in[i];
         }
     } else {
+#if defined(__wasm__) && !defined(__wasm_bulk_memory__) && defined(__clang__)
+#pragma clang loop unroll(disable)
+#endif
         for (size_t i = len; i-- > 0U;) {
-            write_byte_raw(out, i, in[i]);
+            out[i] = in[i];
         }
     }
 }

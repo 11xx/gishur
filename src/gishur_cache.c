@@ -12,17 +12,20 @@
 #include <stddef.h>
 #include <stdint.h>
 
-static uint64_t cache_key_hash(const gishur_cache_key *key) {
-    uint64_t h = SUHUSH_SYM(hash64_init)();
-    h = SUHUSH_SYM(hash64_u64)(h, key->id.value);
-    h = SUHUSH_SYM(hash64_u64)(h, key->decl_rev.value);
-    h = SUHUSH_SYM(hash64_u64)(h, key->env_rev.value);
-    h = SUHUSH_SYM(hash64_u32)(h, key->max_w_bits);
-    h = SUHUSH_SYM(hash64_u32)(h, key->max_h_bits);
-    h = SUHUSH_SYM(hash64_u32)(h, key->style_id);
-    h = SUHUSH_SYM(hash64_u32)(h, key->flags);
+static uint64_t mix_u64(uint64_t h, uint64_t v) {
+    h ^= v;
     h ^= h >> 33U;
     h *= UINT64_C(0xff51afd7ed558ccd);
+    return h;
+}
+
+static uint64_t cache_key_hash(const gishur_cache_key *key) {
+    uint64_t h = SUHUSH_SYM(hash64_init)();
+    h = mix_u64(h, key->id.value);
+    h = mix_u64(h, key->decl_rev.value);
+    h = mix_u64(h, key->env_rev.value);
+    h = mix_u64(h, (uint64_t)key->max_w_bits | ((uint64_t)key->max_h_bits << 32U));
+    h = mix_u64(h, (uint64_t)key->style_id | ((uint64_t)key->flags << 32U));
     h ^= h >> 33U;
     return h;
 }

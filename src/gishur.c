@@ -89,14 +89,37 @@ static bool plan_reserve(size_t *offset, size_t count, size_t elem_size, size_t 
     return true;
 }
 
+static bool compute_scroll_table_cap(const gishur_limits *lim, uint32_t *out_cap) {
+    uint32_t bound = (lim->max_attachments < lim->max_nodes) ? lim->max_attachments : lim->max_nodes;
+    if (bound == 0U) {
+        *out_cap = 0U;
+        return true;
+    }
+    if (bound > (UINT32_MAX / 4U)) {
+        return false;
+    }
+    uint32_t want = bound * 2U;
+    uint32_t cap = 8U;
+    while (cap < want) {
+        cap *= 2U;
+    }
+    *out_cap = cap;
+    return true;
+}
+
 static bool plan_slot_bytes(size_t *off, const gishur_limits *lim) {
     size_t n = (size_t)lim->max_nodes;
     size_t a = (size_t)lim->max_attachments;
-    return plan_reserve(off, n, sizeof(gishur_box), alignof(gishur_box)) &&
-           plan_reserve(off, n, sizeof(gishur_reasons), alignof(gishur_reasons)) &&
+    uint32_t scroll_cap = 0U;
+    if (!compute_scroll_table_cap(lim, &scroll_cap)) {
+        return false;
+    }
+    return plan_reserve(off, n, sizeof(gishur_reasons), alignof(gishur_reasons)) &&
            plan_reserve(off, n, sizeof(gishur_id), alignof(gishur_id)) &&
            plan_reserve(off, n, sizeof(gishur_paragraph_entry), alignof(gishur_paragraph_entry)) &&
            plan_reserve(off, n, sizeof(gishur_pos_node), alignof(gishur_pos_node)) &&
+           plan_reserve(off, (size_t)scroll_cap, sizeof(uint32_t), alignof(uint32_t)) &&
+           plan_reserve(off, n, sizeof(gishur_box), alignof(gishur_box)) &&
            plan_reserve(off, a, sizeof(gishur_attach), alignof(gishur_attach));
 }
 
@@ -139,26 +162,39 @@ size_t gishur_required_memory(const gishur_limits *limits) {
     return ok ? off : 0U;
 }
 
-static bool alloc_output_slot(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, gishur_output_slot *slot) {
+static bool alloc_output_pair(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, gishur_topo_slot *topo,
+                              gishur_pos_slot *pos) {
     size_t n = (size_t)lim->max_nodes;
     size_t a = (size_t)lim->max_attachments;
-    slot->boxes = (gishur_box *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_box), alignof(gishur_box));
-    slot->reasons =
+    uint32_t scroll_cap = 0U;
+    if (!compute_scroll_table_cap(lim, &scroll_cap)) {
+        return false;
+    }
+    topo->reasons =
         (gishur_reasons *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_reasons), alignof(gishur_reasons));
-    slot->ids = (gishur_id *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_id), alignof(gishur_id));
-    slot->paragraphs = (gishur_paragraph_entry *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_paragraph_entry),
+    topo->ids = (gishur_id *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_id), alignof(gishur_id));
+    topo->paragraphs = (gishur_paragraph_entry *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_paragraph_entry),
                                                                                alignof(gishur_paragraph_entry));
-    slot->pos_nodes =
+    topo->pos_nodes =
         (gishur_pos_node *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_pos_node), alignof(gishur_pos_node));
-    if (a > 0U) {
-        slot->attachments =
-            (gishur_attach *)SUHUSH_SYM(arena_alloc_array)(arena, a, sizeof(gishur_attach), alignof(gishur_attach));
-        if (slot->attachments == NULL) {
+    topo->scroll_table_cap = scroll_cap;
+    if (scroll_cap > 0U) {
+        topo->scroll_table =
+            (uint32_t *)SUHUSH_SYM(arena_alloc_array)(arena, (size_t)scroll_cap, sizeof(uint32_t), alignof(uint32_t));
+        if (topo->scroll_table == NULL) {
             return false;
         }
     }
-    return slot->boxes != NULL && slot->reasons != NULL && slot->ids != NULL && slot->paragraphs != NULL &&
-           slot->pos_nodes != NULL;
+    pos->boxes = (gishur_box *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_box), alignof(gishur_box));
+    if (a > 0U) {
+        pos->attachments =
+            (gishur_attach *)SUHUSH_SYM(arena_alloc_array)(arena, a, sizeof(gishur_attach), alignof(gishur_attach));
+        if (pos->attachments == NULL) {
+            return false;
+        }
+    }
+    return topo->reasons != NULL && topo->ids != NULL && topo->paragraphs != NULL && topo->pos_nodes != NULL &&
+           pos->boxes != NULL;
 }
 
 static bool alloc_scratch(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, gishur_scratch *sc) {
@@ -220,7 +256,8 @@ gishur_status gishur_init(gishur_mem_desc mem, const gishur_limits *limits, gish
     }
     SUHUSH_SYM(copy)(&ctx->limits, limits, sizeof ctx->limits);
 
-    bool ok = alloc_output_slot(&arena, limits, &ctx->slots[0]) && alloc_output_slot(&arena, limits, &ctx->slots[1]);
+    bool ok = alloc_output_pair(&arena, limits, &ctx->topo_slots[0], &ctx->pos_slots[0]) &&
+              alloc_output_pair(&arena, limits, &ctx->topo_slots[1], &ctx->pos_slots[1]);
     gishur_cache_entry *cache_entries = NULL;
     if (ok && limits->max_cache_entries > 0U) {
         cache_entries = (gishur_cache_entry *)SUHUSH_SYM(arena_alloc_array)(
@@ -259,7 +296,8 @@ gishur_status gishur_init(gishur_mem_desc mem, const gishur_limits *limits, gish
 
     gishur_internal_cache_init(&ctx->cache, cache_entries, limits->max_cache_entries);
     ctx->arena = arena;
-    ctx->active_slot = 0U;
+    ctx->active_topo = 0U;
+    ctx->active_pos = 0U;
     ctx->next_sequence = 0U;
     *out_ctx = ctx;
     return GISHUR_OK;
@@ -270,15 +308,19 @@ void gishur_reset(gishur_ctx *ctx) {
         return;
     }
     for (uint32_t s = 0U; s < 2U; s++) {
-        ctx->slots[s].sequence = 0U;
-        ctx->slots[s].viewport_width = 0.0f;
-        ctx->slots[s].viewport_height = 0.0f;
-        ctx->slots[s].mode_flags = 0U;
-        ctx->slots[s].node_count = 0U;
-        ctx->slots[s].attach_count = 0U;
-        ctx->slots[s].paragraph_count = 0U;
+        ctx->topo_slots[s].paragraph_count = 0U;
+        ctx->topo_slots[s].scroll_count = 0U;
+        ctx->topo_slots[s].scroll_overflow = false;
+        ctx->topo_slots[s].has_popovers = false;
+        ctx->pos_slots[s].sequence = 0U;
+        ctx->pos_slots[s].viewport_width = 0.0f;
+        ctx->pos_slots[s].viewport_height = 0.0f;
+        ctx->pos_slots[s].mode_flags = 0U;
+        ctx->pos_slots[s].node_count = 0U;
+        ctx->pos_slots[s].attach_count = 0U;
     }
-    ctx->active_slot = 0U;
+    ctx->active_topo = 0U;
+    ctx->active_pos = 0U;
     ctx->next_sequence = 0U;
     ctx->staged_decl_count = 0U;
     ctx->staged_attach_count = 0U;
@@ -291,44 +333,46 @@ void gishur_reset(gishur_ctx *ctx) {
     ctx->cache.evictions = 0U;
 }
 
-static gishur_frame frame_from_slot(const gishur_output_slot *slot) {
+static gishur_frame frame_from_slots(const gishur_topo_slot *topo, const gishur_pos_slot *pos) {
     gishur_frame frame = {
-        .sequence = slot->sequence,
-        .viewport_width = slot->viewport_width,
-        .viewport_height = slot->viewport_height,
-        .mode_flags = slot->mode_flags,
-        .node_count = slot->node_count,
-        .attach_count = slot->attach_count,
-        .paragraph_count = slot->paragraph_count,
-        .boxes = slot->boxes,
-        .reasons = slot->reasons,
-        .ids = slot->ids,
-        .attachments = slot->attachments,
-        .paragraphs = slot->paragraphs,
+        .sequence = pos->sequence,
+        .viewport_width = pos->viewport_width,
+        .viewport_height = pos->viewport_height,
+        .mode_flags = pos->mode_flags,
+        .node_count = pos->node_count,
+        .attach_count = pos->attach_count,
+        .paragraph_count = topo->paragraph_count,
+        .boxes = pos->boxes,
+        .reasons = topo->reasons,
+        .ids = topo->ids,
+        .attachments = pos->attachments,
+        .paragraphs = topo->paragraphs,
     };
     return frame;
 }
 
-static void publish_slot(gishur_ctx *ctx, uint32_t staging, gishur_frame *out_frame) {
-    gishur_output_slot *dst = &ctx->slots[staging];
+static void publish_slots(gishur_ctx *ctx, uint32_t dst_topo, uint32_t dst_pos, gishur_frame *out_frame) {
+    gishur_pos_slot *pos = &ctx->pos_slots[dst_pos];
     ctx->next_sequence++;
-    dst->sequence = ctx->next_sequence;
-    ctx->active_slot = staging;
+    pos->sequence = ctx->next_sequence;
+    ctx->active_topo = dst_topo;
+    ctx->active_pos = dst_pos;
     if (out_frame != NULL) {
-        *out_frame = frame_from_slot(dst);
+        *out_frame = frame_from_slots(&ctx->topo_slots[dst_topo], pos);
     }
 }
 
 static gishur_status solve_and_publish(gishur_ctx *ctx, const gishur_solve_config *config, const gishur_decl *decls,
                                        uint32_t decl_count, const gishur_attach *attachments, uint32_t attach_count,
                                        gishur_frame *out_frame) {
-    uint32_t staging = 1U - ctx->active_slot;
-    gishur_output_slot *dst = &ctx->slots[staging];
-    gishur_status status = gishur_internal_solve_tree(ctx, config, decls, decl_count, attachments, attach_count, dst);
+    uint32_t dst_topo = 1U - ctx->active_topo;
+    uint32_t dst_pos = 1U - ctx->active_pos;
+    gishur_status status = gishur_internal_solve_tree(ctx, config, decls, decl_count, attachments, attach_count,
+                                                      &ctx->topo_slots[dst_topo], &ctx->pos_slots[dst_pos]);
     if (status != GISHUR_OK) {
         return status;
     }
-    publish_slot(ctx, staging, out_frame);
+    publish_slots(ctx, dst_topo, dst_pos, out_frame);
     return GISHUR_OK;
 }
 
@@ -460,7 +504,7 @@ gishur_frame gishur_committed_frame(const gishur_ctx *ctx) {
         SUHUSH_SYM(zero)(&empty, sizeof empty);
         return empty;
     }
-    return frame_from_slot(&ctx->slots[ctx->active_slot]);
+    return frame_from_slots(&ctx->topo_slots[ctx->active_topo], &ctx->pos_slots[ctx->active_pos]);
 }
 
 const gishur_cache *gishur_ctx_cache(const gishur_ctx *ctx) {

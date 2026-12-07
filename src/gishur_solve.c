@@ -21,7 +21,8 @@ typedef struct solve_state {
     uint32_t decl_count;
     const gishur_attach *attachments;
     uint32_t attach_count;
-    gishur_output_slot *dst;
+    gishur_topo_slot *dst_topo;
+    gishur_pos_slot *dst_pos;
     uint32_t eval_count;
     uint32_t text_calls;
 } solve_state;
@@ -341,15 +342,15 @@ static gishur_status measure_node_text(solve_state *st, uint32_t node_idx, float
     if (record_paragraph) {
         uint32_t slot_idx = st->ctx->scratch.para_index[node_idx];
         if (slot_idx == UINT32_MAX) {
-            if (st->dst->paragraph_count >= st->ctx->limits.max_nodes) {
+            if (st->dst_topo->paragraph_count >= st->ctx->limits.max_nodes) {
                 return GISHUR_ERR_NO_CAPACITY;
             }
-            slot_idx = st->dst->paragraph_count++;
+            slot_idx = st->dst_topo->paragraph_count++;
             st->ctx->scratch.para_index[node_idx] = slot_idx;
         }
-        st->dst->paragraphs[slot_idx].node = gishur_node_idx_make(node_idx);
-        st->dst->paragraphs[slot_idx].reserved = 0U;
-        SUHUSH_SYM(copy)(&st->dst->paragraphs[slot_idx].result, &res, sizeof res);
+        st->dst_topo->paragraphs[slot_idx].node = gishur_node_idx_make(node_idx);
+        st->dst_topo->paragraphs[slot_idx].reserved = 0U;
+        SUHUSH_SYM(copy)(&st->dst_topo->paragraphs[slot_idx].result, &res, sizeof res);
     }
 
     SUHUSH_SYM(copy)(out_result, &res, sizeof res);
@@ -394,15 +395,20 @@ static void finalize_axis_intrinsic(const solve_state *st, uint32_t u, bool is_x
     }
 }
 
-static gishur_status pass_intrinsic_width(solve_state *st) {
+static gishur_status pass_intrinsic_axis(solve_state *st, bool is_x) {
     gishur_scratch *sc = &st->ctx->scratch;
+    float *sizes = is_x ? sc->width : sc->height;
+    float *min_sizes = is_x ? sc->min_width : sc->min_height;
+    uint8_t *reasons = is_x ? sc->reason_x : sc->reason_y;
+
     for (uint32_t pos = st->decl_count; pos-- > 0U;) {
         if (!eval_tick(st)) {
             return GISHUR_ERR_BUDGET_EXCEEDED;
         }
         uint32_t u = sc->topo_order[pos];
         const gishur_decl *d = &st->decls[u];
-        float pad_x = axis_pad_of(d, true);
+        float pad = axis_pad_of(d, is_x);
+        bool main_is_axis = (is_x && d->axis == GISHUR_AXIS_HORIZONTAL) || (!is_x && d->axis == GISHUR_AXIS_VERTICAL);
 
         float child_fit = 0.0f;
         float child_min = 0.0f;
@@ -412,15 +418,15 @@ static gishur_status pass_intrinsic_width(solve_state *st) {
                 continue;
             }
             flow_children++;
-            if (d->axis == GISHUR_AXIS_HORIZONTAL) {
-                child_fit += sc->width[c];
-                child_min += sc->min_width[c];
+            if (main_is_axis) {
+                child_fit += sizes[c];
+                child_min += min_sizes[c];
             } else {
-                child_fit = f_max(child_fit, sc->width[c]);
-                child_min = f_max(child_min, sc->min_width[c]);
+                child_fit = f_max(child_fit, sizes[c]);
+                child_min = f_max(child_min, min_sizes[c]);
             }
         }
-        if (d->axis == GISHUR_AXIS_HORIZONTAL && flow_children > 1U) {
+        if (main_is_axis && flow_children > 1U) {
             float gaps = d->gap * (float)(flow_children - 1U);
             child_fit += gaps;
             child_min += gaps;
@@ -430,28 +436,36 @@ static gishur_status pass_intrinsic_width(solve_state *st) {
         float text_fit = 0.0f;
         float text_min = 0.0f;
         if (has_text) {
-            float max_w = 0.0f;
-            if (d->width.kind == GISHUR_SIZE_FIXED) {
-                max_w = f_max(0.0f, d->width.value - pad_x);
-            } else if (d->width.max > 0.0f) {
-                max_w = f_max(0.0f, d->width.max - pad_x);
+            const gishur_axis_sizing *s = axis_sizing_of(d, is_x);
+            float axis_cap = 0.0f;
+            if (s->kind == GISHUR_SIZE_FIXED) {
+                axis_cap = f_max(0.0f, s->value - pad);
+            } else if (s->max > 0.0f) {
+                axis_cap = f_max(0.0f, s->max - pad);
             }
+            float max_w = is_x ? axis_cap : f_max(0.0f, sc->width[u] - axis_pad_of(d, true));
+            float max_h = is_x ? 0.0f : axis_cap;
             gishur_paragraph_result pr;
-            gishur_status status = measure_node_text(st, u, max_w, 0.0f, false, &pr);
+            gishur_status status = measure_node_text(st, u, max_w, max_h, !is_x, &pr);
             if (status != GISHUR_OK) {
                 return status;
             }
-            text_fit = pr.width;
-            text_min = (pr.min_content_width > 0.0f) ? pr.min_content_width : pr.width;
-            sc->box_flags[u] |= GISHUR_BOX_HAS_TEXT;
+            if (is_x) {
+                text_fit = pr.width;
+                text_min = (pr.min_content_width > 0.0f) ? pr.min_content_width : pr.width;
+                sc->box_flags[u] |= GISHUR_BOX_HAS_TEXT;
+            } else {
+                text_fit = pr.height;
+                text_min = pr.height;
+            }
         }
 
         float content_fit = f_max(child_fit, text_fit);
         float content_min = f_max(child_min, text_min);
         uint8_t base_fit_reason =
             (uint8_t)((has_text && text_fit >= child_fit) ? GISHUR_REASON_FIT_TEXT : GISHUR_REASON_FIT_CONTENT);
-        finalize_axis_intrinsic(st, u, true, content_fit, content_min, pad_x, base_fit_reason, &sc->width[u],
-                                &sc->min_width[u], &sc->reason_x[u]);
+        finalize_axis_intrinsic(st, u, is_x, content_fit, content_min, pad, base_fit_reason, &sizes[u], &min_sizes[u],
+                                &reasons[u]);
     }
     return GISHUR_OK;
 }
@@ -890,6 +904,10 @@ static gishur_status distribute_main_axis(solve_state *st, uint32_t parent_idx, 
         return waterfill_grow(st, view, count, remaining);
     }
     if (remaining < -GISHUR_EPS) {
+        if (node_clips_axis(st, parent_idx, view->is_x)) {
+            sc->box_flags[parent_idx] |= view->is_x ? GISHUR_BOX_OVERFLOW_X : GISHUR_BOX_OVERFLOW_Y;
+            return GISHUR_OK;
+        }
         float rem_deficit = 0.0f;
         gishur_status status = GISHUR_OK;
         if (p->distribute == GISHUR_DISTRIBUTE_PROPORTIONAL) {
@@ -911,6 +929,14 @@ static void resolve_cross_axis(solve_state *st, uint32_t parent_idx, dist_view *
     gishur_scratch *sc = &st->ctx->scratch;
     const gishur_decl *p = &st->decls[parent_idx];
     float inner = f_max(0.0f, view->sizes[parent_idx] - axis_pad_of(p, view->is_x));
+    float effective_inner = inner;
+    if (node_clips_axis(st, parent_idx, view->is_x)) {
+        for (uint32_t c = sc->first_child[parent_idx]; c != GISHUR_INVALID_NODE_VALUE; c = sc->next_sibling[c]) {
+            if (!node_is_popover(st, c) && axis_sizing_of(&st->decls[c], view->is_x)->kind != GISHUR_SIZE_PERCENT) {
+                effective_inner = f_max(effective_inner, view->sizes[c]);
+            }
+        }
+    }
     uint8_t grow_reason = (uint8_t)((p->distribute == GISHUR_DISTRIBUTE_PROPORTIONAL) ? GISHUR_REASON_GROW_PROPORTIONAL
                                                                                       : GISHUR_REASON_GROW_WATERFILL);
 
@@ -922,18 +948,19 @@ static void resolve_cross_axis(solve_state *st, uint32_t parent_idx, dist_view *
         if (s->kind == GISHUR_SIZE_PERCENT) {
             view->sizes[c] = clamp_with_reason(inner * s->value, s, (uint8_t)GISHUR_REASON_PERCENT, &view->reasons[c]);
         } else if (s->kind == GISHUR_SIZE_GROW) {
-            float target = f_max(inner, view->min_sizes[c]);
-            uint8_t base_r = (target > inner + GISHUR_EPS) ? (uint8_t)GISHUR_REASON_CLAMP_MIN : grow_reason;
+            float target = f_max(effective_inner, view->min_sizes[c]);
+            uint8_t base_r = (target > effective_inner + GISHUR_EPS) ? (uint8_t)GISHUR_REASON_CLAMP_MIN : grow_reason;
             view->sizes[c] = clamp_with_reason(target, s, base_r, &view->reasons[c]);
         } else if (s->kind == GISHUR_SIZE_FIT) {
             if (p->cross_align == GISHUR_ALIGN_STRETCH) {
-                view->sizes[c] = clamp_with_reason(inner, s, (uint8_t)GISHUR_REASON_STRETCH, &view->reasons[c]);
-            } else if (view->sizes[c] > inner + GISHUR_EPS) {
-                if (inner <= view->min_sizes[c] + GISHUR_EPS) {
+                view->sizes[c] =
+                    clamp_with_reason(effective_inner, s, (uint8_t)GISHUR_REASON_STRETCH, &view->reasons[c]);
+            } else if (view->sizes[c] > effective_inner + GISHUR_EPS) {
+                if (effective_inner <= view->min_sizes[c] + GISHUR_EPS) {
                     view->sizes[c] = view->min_sizes[c];
                     view->reasons[c] = (uint8_t)GISHUR_REASON_CLAMP_MIN;
                 } else {
-                    view->sizes[c] = inner;
+                    view->sizes[c] = effective_inner;
                     view->reasons[c] = (uint8_t)GISHUR_REASON_SHRINK_WATERFILL;
                 }
             }
@@ -944,22 +971,35 @@ static void resolve_cross_axis(solve_state *st, uint32_t parent_idx, dist_view *
     }
 }
 
-static void resolve_standalone_axis(solve_state *st, uint32_t idx, float viewport_extent, dist_view *view) {
+static gishur_node_idx popover_anchor_node(const solve_state *st, uint32_t idx) {
+    const gishur_decl *d = &st->decls[idx];
+    const gishur_attach *att = &st->attachments[d->attach.value];
+    if ((att->data.popover.placement_flags & GISHUR_POPOVER_ANCHOR_VIEWPORT) != 0U) {
+        return gishur_node_idx_invalid();
+    }
+    gishur_node_idx anchor = att->topology.anchor_target;
+    if (!gishur_node_idx_is_valid(anchor)) {
+        anchor = d->parent;
+    }
+    return anchor;
+}
+
+static void resolve_standalone_axis(solve_state *st, uint32_t idx, float ref_extent, float fit_limit, dist_view *view) {
     const gishur_decl *d = &st->decls[idx];
     const gishur_axis_sizing *s = axis_sizing_of(d, view->is_x);
     uint8_t grow_reason = (uint8_t)((d->distribute == GISHUR_DISTRIBUTE_PROPORTIONAL) ? GISHUR_REASON_GROW_PROPORTIONAL
                                                                                       : GISHUR_REASON_GROW_WATERFILL);
     if (s->kind == GISHUR_SIZE_PERCENT) {
         view->sizes[idx] =
-            clamp_with_reason(viewport_extent * s->value, s, (uint8_t)GISHUR_REASON_PERCENT, &view->reasons[idx]);
+            clamp_with_reason(ref_extent * s->value, s, (uint8_t)GISHUR_REASON_PERCENT, &view->reasons[idx]);
     } else if (s->kind == GISHUR_SIZE_GROW) {
-        view->sizes[idx] = clamp_with_reason(viewport_extent, s, grow_reason, &view->reasons[idx]);
-    } else if (s->kind == GISHUR_SIZE_FIT && view->sizes[idx] > viewport_extent + GISHUR_EPS) {
-        if (viewport_extent <= view->min_sizes[idx] + GISHUR_EPS) {
+        view->sizes[idx] = clamp_with_reason(ref_extent, s, grow_reason, &view->reasons[idx]);
+    } else if (s->kind == GISHUR_SIZE_FIT && view->sizes[idx] > fit_limit + GISHUR_EPS) {
+        if (fit_limit <= view->min_sizes[idx] + GISHUR_EPS) {
             view->sizes[idx] = view->min_sizes[idx];
             view->reasons[idx] = (uint8_t)GISHUR_REASON_CLAMP_MIN;
         } else {
-            view->sizes[idx] = viewport_extent;
+            view->sizes[idx] = fit_limit;
             view->reasons[idx] = (uint8_t)GISHUR_REASON_SHRINK_WATERFILL;
         }
     }
@@ -974,86 +1014,46 @@ static gishur_status pass_finalize_axis(solve_state *st, bool is_x) {
         .is_x = is_x,
     };
     float viewport_extent = is_x ? st->config->viewport_width : st->config->viewport_height;
+    SUHUSH_SYM(zero)(sc->visited, (size_t)st->decl_count);
 
-    for (uint32_t pos = 0U; pos < st->decl_count; pos++) {
-        if (!eval_tick(st)) {
-            return GISHUR_ERR_BUDGET_EXCEEDED;
-        }
-        uint32_t u = sc->topo_order[pos];
-        const gishur_decl *d = &st->decls[u];
-        if (!gishur_node_idx_is_valid(d->parent) || node_is_popover(st, u)) {
-            resolve_standalone_axis(st, u, viewport_extent, &view);
-        }
-        bool main_is_axis = (is_x && d->axis == GISHUR_AXIS_HORIZONTAL) || (!is_x && d->axis == GISHUR_AXIS_VERTICAL);
-        if (main_is_axis) {
-            gishur_status status = distribute_main_axis(st, u, &view);
-            if (status != GISHUR_OK) {
-                return status;
-            }
-        } else {
-            resolve_cross_axis(st, u, &view);
-        }
-    }
-    return GISHUR_OK;
-}
-
-static gishur_status pass_intrinsic_height(solve_state *st) {
-    gishur_scratch *sc = &st->ctx->scratch;
-    for (uint32_t pos = st->decl_count; pos-- > 0U;) {
-        if (!eval_tick(st)) {
-            return GISHUR_ERR_BUDGET_EXCEEDED;
-        }
-        uint32_t u = sc->topo_order[pos];
-        const gishur_decl *d = &st->decls[u];
-        float pad_x = axis_pad_of(d, true);
-        float pad_y = axis_pad_of(d, false);
-
-        float child_fit = 0.0f;
-        float child_min = 0.0f;
-        uint32_t flow_children = 0U;
-        for (uint32_t c = sc->first_child[u]; c != GISHUR_INVALID_NODE_VALUE; c = sc->next_sibling[c]) {
-            if (node_is_popover(st, c)) {
+    uint32_t remaining = st->decl_count;
+    while (remaining > 0U) {
+        bool progressed = false;
+        for (uint32_t pos = 0U; pos < st->decl_count; pos++) {
+            uint32_t u = sc->topo_order[pos];
+            if (sc->visited[u] != 0U) {
                 continue;
             }
-            flow_children++;
-            if (d->axis == GISHUR_AXIS_VERTICAL) {
-                child_fit += sc->height[c];
-                child_min += sc->min_height[c];
+            const gishur_decl *d = &st->decls[u];
+            bool is_pop = node_is_popover(st, u);
+            gishur_node_idx dep = is_pop ? popover_anchor_node(st, u) : d->parent;
+            if (gishur_node_idx_is_valid(dep) && sc->visited[dep.value] == 0U) {
+                continue;
+            }
+            if (!eval_tick(st)) {
+                return GISHUR_ERR_BUDGET_EXCEEDED;
+            }
+            if (is_pop || !gishur_node_idx_is_valid(dep)) {
+                float ref_extent = (is_pop && gishur_node_idx_is_valid(dep)) ? view.sizes[dep.value] : viewport_extent;
+                resolve_standalone_axis(st, u, ref_extent, viewport_extent, &view);
+            }
+            bool main_is_axis =
+                (is_x && d->axis == GISHUR_AXIS_HORIZONTAL) || (!is_x && d->axis == GISHUR_AXIS_VERTICAL);
+            if (main_is_axis) {
+                gishur_status status = distribute_main_axis(st, u, &view);
+                if (status != GISHUR_OK) {
+                    return status;
+                }
             } else {
-                child_fit = f_max(child_fit, sc->height[c]);
-                child_min = f_max(child_min, sc->min_height[c]);
+                resolve_cross_axis(st, u, &view);
             }
+            sc->visited[u] = 1U;
+            remaining--;
+            progressed = true;
         }
-        if (d->axis == GISHUR_AXIS_VERTICAL && flow_children > 1U) {
-            float gaps = d->gap * (float)(flow_children - 1U);
-            child_fit += gaps;
-            child_min += gaps;
+        if (!progressed) {
+            return GISHUR_ERR_CYCLE;
         }
-
-        bool has_text = (d->flags & GISHUR_DECL_HAS_TEXT) != 0U;
-        float text_h = 0.0f;
-        if (has_text) {
-            float inner_w = f_max(0.0f, sc->width[u] - pad_x);
-            float max_h = 0.0f;
-            if (d->height.kind == GISHUR_SIZE_FIXED) {
-                max_h = f_max(0.0f, d->height.value - pad_y);
-            } else if (d->height.max > 0.0f) {
-                max_h = f_max(0.0f, d->height.max - pad_y);
-            }
-            gishur_paragraph_result pr;
-            gishur_status status = measure_node_text(st, u, inner_w, max_h, true, &pr);
-            if (status != GISHUR_OK) {
-                return status;
-            }
-            text_h = pr.height;
-        }
-
-        float content_fit = f_max(child_fit, text_h);
-        float content_min = f_max(child_min, text_h);
-        uint8_t base_fit_reason =
-            (uint8_t)((has_text && text_h >= child_fit) ? GISHUR_REASON_FIT_TEXT : GISHUR_REASON_FIT_CONTENT);
-        finalize_axis_intrinsic(st, u, false, content_fit, content_min, pad_y, base_fit_reason, &sc->height[u],
-                                &sc->min_height[u], &sc->reason_y[u]);
     }
     return GISHUR_OK;
 }
@@ -1071,12 +1071,12 @@ static float align_offset(gishur_align align, float container_extent, float cont
     return 0.0f;
 }
 
-static bool slot_node_is_popover(const gishur_output_slot *slot, uint32_t idx) {
-    return attach_is_popover(slot->boxes[idx].attach, slot->attachments, slot->attach_count);
+static bool pos_node_is_popover(const gishur_pos_slot *pos, uint32_t idx) {
+    return attach_is_popover(pos->boxes[idx].attach, pos->attachments, pos->attach_count);
 }
 
-static bool slot_node_clips_axis(const gishur_output_slot *slot, uint32_t idx, bool is_x) {
-    return attach_clips_axis(slot->boxes[idx].attach, slot->attachments, slot->attach_count, is_x);
+static bool pos_node_clips_axis(const gishur_pos_slot *pos, uint32_t idx, bool is_x) {
+    return attach_clips_axis(pos->boxes[idx].attach, pos->attachments, pos->attach_count, is_x);
 }
 
 static bool pos_eval_tick(const gishur_ctx *ctx, uint32_t *eval_count) {
@@ -1087,10 +1087,10 @@ static bool pos_eval_tick(const gishur_ctx *ctx, uint32_t *eval_count) {
     return true;
 }
 
-static bool try_position_sliver_children(gishur_output_slot *dst, uint32_t u, float inner_x, float inner_y,
-                                         float inner_w, float inner_h) {
+static bool try_position_sliver_children(const gishur_topo_slot *topo, gishur_pos_slot *dst, uint32_t u, float inner_x,
+                                         float inner_y, float inner_w, float inner_h) {
     gishur_attach_idx ai = dst->boxes[u].attach;
-    const gishur_pos_node *pn = &dst->pos_nodes[u];
+    const gishur_pos_node *pn = &topo->pos_nodes[u];
     if ((gishur_algo)pn->algo != GISHUR_ALGO_SLIVER || !gishur_attach_idx_is_valid(ai) ||
         dst->attachments[ai.value].kind != GISHUR_ATTACH_SLIVER) {
         return false;
@@ -1115,8 +1115,8 @@ static bool try_position_sliver_children(gishur_output_slot *dst, uint32_t u, fl
     dst->boxes[u].flags |= GISHUR_BOX_CLIPPED;
 
     uint64_t ord = 0U;
-    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = dst->pos_nodes[c].next_sibling) {
-        if (slot_node_is_popover(dst, c)) {
+    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = topo->pos_nodes[c].next_sibling) {
+        if (pos_node_is_popover(dst, c)) {
             continue;
         }
         float off = gishur_sliver_item_offset(win.first_item + ord, sv->item_extent, win.clamped_origin);
@@ -1132,9 +1132,12 @@ static bool try_position_sliver_children(gishur_output_slot *dst, uint32_t u, fl
     return true;
 }
 
-static void position_container_children(gishur_output_slot *dst, uint32_t u) {
-    const gishur_pos_node *pn = &dst->pos_nodes[u];
+static void position_container_children(const gishur_topo_slot *topo, gishur_pos_slot *dst, uint32_t u) {
+    const gishur_pos_node *pn = &topo->pos_nodes[u];
     const gishur_box *ub = &dst->boxes[u];
+    if (pn->first_child == GISHUR_INVALID_NODE_VALUE && !gishur_attach_idx_is_valid(ub->attach)) {
+        return;
+    }
     float inner_x = ub->x + pn->padding.left;
     float inner_y = ub->y + pn->padding.top;
     float inner_w = f_max(0.0f, ub->width - (pn->padding.left + pn->padding.right));
@@ -1146,8 +1149,8 @@ static void position_container_children(gishur_output_slot *dst, uint32_t u) {
     float total_main = 0.0f;
     float max_cross = 0.0f;
     uint32_t flow_count = 0U;
-    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = dst->pos_nodes[c].next_sibling) {
-        if (slot_node_is_popover(dst, c)) {
+    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = topo->pos_nodes[c].next_sibling) {
+        if (pos_node_is_popover(dst, c)) {
             continue;
         }
         flow_count++;
@@ -1168,21 +1171,21 @@ static void position_container_children(gishur_output_slot *dst, uint32_t u) {
     gishur_attach_idx ai = dst->boxes[u].attach;
     if (gishur_attach_idx_is_valid(ai) && dst->attachments[ai.value].kind == GISHUR_ATTACH_CLIP_SCROLL) {
         gishur_scroll_attach *sa = &dst->attachments[ai.value].data.scroll;
-        scroll_x = slot_node_clips_axis(dst, u, true) ? sa->scroll_x : 0.0f;
-        scroll_y = slot_node_clips_axis(dst, u, false) ? sa->scroll_y : 0.0f;
+        scroll_x = pos_node_clips_axis(dst, u, true) ? sa->scroll_x : 0.0f;
+        scroll_y = pos_node_clips_axis(dst, u, false) ? sa->scroll_y : 0.0f;
         sa->content_width = (axis == GISHUR_AXIS_HORIZONTAL) ? total_main : max_cross;
         sa->content_height = (axis == GISHUR_AXIS_VERTICAL) ? total_main : max_cross;
         dst->boxes[u].flags |= GISHUR_BOX_CLIPPED;
     }
 
-    if (try_position_sliver_children(dst, u, inner_x, inner_y, inner_w, inner_h)) {
+    if (try_position_sliver_children(topo, dst, u, inner_x, inner_y, inner_w, inner_h)) {
         return;
     }
 
     float main_extent = (axis == GISHUR_AXIS_HORIZONTAL) ? inner_w : inner_h;
     float cursor = align_offset(main_align, main_extent, total_main);
-    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = dst->pos_nodes[c].next_sibling) {
-        if (slot_node_is_popover(dst, c)) {
+    for (uint32_t c = pn->first_child; c != GISHUR_INVALID_NODE_VALUE; c = topo->pos_nodes[c].next_sibling) {
+        if (pos_node_is_popover(dst, c)) {
             continue;
         }
         if (axis == GISHUR_AXIS_HORIZONTAL) {
@@ -1217,7 +1220,7 @@ static float anchor_factor_y(gishur_anchor_point pt) {
     return (idx < 9U) ? table[idx] : 0.0f;
 }
 
-static bool try_position_popover(gishur_ctx *ctx, gishur_output_slot *dst, uint32_t u) {
+static bool try_position_popover(gishur_ctx *ctx, const gishur_topo_slot *topo, gishur_pos_slot *dst, uint32_t u) {
     gishur_scratch *sc = &ctx->scratch;
     const gishur_attach *att = &dst->attachments[dst->boxes[u].attach.value];
     const gishur_popover_attach *pa = &att->data.popover;
@@ -1230,7 +1233,7 @@ static bool try_position_popover(gishur_ctx *ctx, gishur_output_slot *dst, uint3
     if ((pa->placement_flags & GISHUR_POPOVER_ANCHOR_VIEWPORT) == 0U) {
         gishur_node_idx anchor = att->topology.anchor_target;
         if (!gishur_node_idx_is_valid(anchor)) {
-            anchor = gishur_node_idx_make(dst->pos_nodes[u].parent);
+            anchor = gishur_node_idx_make(topo->pos_nodes[u].parent);
         }
         if (gishur_node_idx_is_valid(anchor)) {
             if (sc->visited[anchor.value] == 0U) {
@@ -1244,8 +1247,8 @@ static bool try_position_popover(gishur_ctx *ctx, gishur_output_slot *dst, uint3
         }
     }
 
-    float orig_w = dst->pos_nodes[u].solved_width;
-    float orig_h = dst->pos_nodes[u].solved_height;
+    float orig_w = topo->pos_nodes[u].solved_width;
+    float orig_h = topo->pos_nodes[u].solved_height;
     float px = anchor_x + anchor_w * anchor_factor_x(pa->target_point) - orig_w * anchor_factor_x(pa->element_point) +
                pa->offset_x - pa->expand_x;
     float py = anchor_y + anchor_h * anchor_factor_y(pa->target_point) - orig_h * anchor_factor_y(pa->element_point) +
@@ -1266,19 +1269,20 @@ static bool try_position_popover(gishur_ctx *ctx, gishur_output_slot *dst, uint3
     dst->boxes[u].width = new_w;
     dst->boxes[u].height = new_h;
     sc->visited[u] = 1U;
-    position_container_children(dst, u);
+    position_container_children(topo, dst, u);
     return true;
 }
 
-static gishur_status resolve_popovers(gishur_ctx *ctx, gishur_output_slot *dst, uint32_t *eval_count) {
+static gishur_status resolve_popovers(gishur_ctx *ctx, const gishur_topo_slot *topo, gishur_pos_slot *dst,
+                                      uint32_t *eval_count) {
     gishur_scratch *sc = &ctx->scratch;
     uint32_t n = dst->node_count;
     uint32_t pending = 0U;
     for (uint32_t pos = 0U; pos < n; pos++) {
-        uint32_t u = dst->pos_nodes[pos].topo_order;
-        gishur_node_idx p = gishur_node_idx_make(dst->pos_nodes[u].parent);
+        uint32_t u = topo->pos_nodes[pos].topo_order;
+        gishur_node_idx p = gishur_node_idx_make(topo->pos_nodes[u].parent);
         bool parent_pending = gishur_node_idx_is_valid(p) && sc->visited[p.value] == 0U;
-        bool deferred = slot_node_is_popover(dst, u) || parent_pending;
+        bool deferred = pos_node_is_popover(dst, u) || parent_pending;
         sc->visited[u] = deferred ? (uint8_t)0U : (uint8_t)1U;
         if (deferred) {
             pending++;
@@ -1291,22 +1295,22 @@ static gishur_status resolve_popovers(gishur_ctx *ctx, gishur_output_slot *dst, 
         }
         bool progressed = false;
         for (uint32_t pos = 0U; pos < n; pos++) {
-            uint32_t u = dst->pos_nodes[pos].topo_order;
+            uint32_t u = topo->pos_nodes[pos].topo_order;
             if (sc->visited[u] != 0U) {
                 continue;
             }
-            if (!slot_node_is_popover(dst, u)) {
-                gishur_node_idx p = gishur_node_idx_make(dst->pos_nodes[u].parent);
+            if (!pos_node_is_popover(dst, u)) {
+                gishur_node_idx p = gishur_node_idx_make(topo->pos_nodes[u].parent);
                 if (gishur_node_idx_is_valid(p) && sc->visited[p.value] == 0U) {
                     continue;
                 }
                 sc->visited[u] = 1U;
-                position_container_children(dst, u);
+                position_container_children(topo, dst, u);
                 pending--;
                 progressed = true;
                 continue;
             }
-            if (try_position_popover(ctx, dst, u)) {
+            if (try_position_popover(ctx, topo, dst, u)) {
                 pending--;
                 progressed = true;
             }
@@ -1318,23 +1322,103 @@ static gishur_status resolve_popovers(gishur_ctx *ctx, gishur_output_slot *dst, 
     return GISHUR_OK;
 }
 
-static gishur_status run_position_pass(gishur_ctx *ctx, gishur_output_slot *dst, uint32_t *eval_count) {
+static gishur_status run_position_pass(gishur_ctx *ctx, const gishur_topo_slot *topo, gishur_pos_slot *dst,
+                                       uint32_t *eval_count) {
     uint32_t n = dst->node_count;
     for (uint32_t pos = 0U; pos < n; pos++) {
-        uint32_t u = dst->pos_nodes[pos].topo_order;
-        if (dst->pos_nodes[u].parent == GISHUR_INVALID_NODE_VALUE) {
+        uint32_t u = topo->pos_nodes[pos].topo_order;
+        if (topo->pos_nodes[u].parent == GISHUR_INVALID_NODE_VALUE) {
             dst->boxes[u].x = 0.0f;
             dst->boxes[u].y = 0.0f;
         }
-        if (!slot_node_is_popover(dst, u)) {
-            position_container_children(dst, u);
+        if (!pos_node_is_popover(dst, u)) {
+            position_container_children(topo, dst, u);
         }
     }
-    return resolve_popovers(ctx, dst, eval_count);
+    if (!topo->has_popovers) {
+        return GISHUR_OK;
+    }
+    return resolve_popovers(ctx, topo, dst, eval_count);
+}
+
+static uint32_t hash_id_u64(uint64_t v) {
+    v ^= v >> 33U;
+    v *= UINT64_C(0xff51afd7ed558ccd);
+    v ^= v >> 33U;
+    return (uint32_t)v;
+}
+
+static void scroll_table_insert(gishur_topo_slot *topo, uint32_t node_idx, gishur_id id) {
+    uint32_t cap = topo->scroll_table_cap;
+    if (cap == 0U || topo->scroll_overflow) {
+        topo->scroll_overflow = true;
+        return;
+    }
+    if (topo->scroll_count == 0U) {
+        SUHUSH_SYM(fill)(topo->scroll_table, 0xFFU, (size_t)cap * sizeof *topo->scroll_table);
+    }
+    if ((topo->scroll_count + 1U) * 2U > cap) {
+        topo->scroll_overflow = true;
+        return;
+    }
+    uint32_t mask = cap - 1U;
+    uint32_t slot = hash_id_u64(id.value) & mask;
+    for (uint32_t step = 0U; step < cap; step++) {
+        uint32_t cur = topo->scroll_table[slot];
+        if (cur == GISHUR_INVALID_NODE_VALUE) {
+            topo->scroll_table[slot] = node_idx;
+            topo->scroll_count++;
+            return;
+        }
+        if (gishur_id_equal(topo->ids[cur], id)) {
+            return;
+        }
+        slot = (slot + 1U) & mask;
+    }
+    topo->scroll_overflow = true;
+}
+
+static uint32_t find_scroll_attach(const gishur_topo_slot *topo, const gishur_pos_slot *src, gishur_id id) {
+    if (topo->scroll_count == 0U && !topo->scroll_overflow) {
+        return GISHUR_INVALID_ATTACH_VALUE;
+    }
+    if (!topo->scroll_overflow) {
+        uint32_t cap = topo->scroll_table_cap;
+        uint32_t mask = cap - 1U;
+        uint32_t slot = hash_id_u64(id.value) & mask;
+        for (uint32_t step = 0U; step < cap; step++) {
+            uint32_t idx = topo->scroll_table[slot];
+            if (idx == GISHUR_INVALID_NODE_VALUE) {
+                return GISHUR_INVALID_ATTACH_VALUE;
+            }
+            if (gishur_id_equal(topo->ids[idx], id)) {
+                return src->boxes[idx].attach.value;
+            }
+            slot = (slot + 1U) & mask;
+        }
+        return GISHUR_INVALID_ATTACH_VALUE;
+    }
+    for (uint32_t i = 0U; i < src->node_count; i++) {
+        if (gishur_id_equal(topo->ids[i], id)) {
+            gishur_attach_idx ai = src->boxes[i].attach;
+            if (gishur_attach_idx_is_valid(ai) && ai.value < src->attach_count &&
+                src->attachments[ai.value].kind == GISHUR_ATTACH_CLIP_SCROLL) {
+                return ai.value;
+            }
+            return GISHUR_INVALID_ATTACH_VALUE;
+        }
+    }
+    return GISHUR_INVALID_ATTACH_VALUE;
 }
 
 static gishur_status pass_position_and_emit(solve_state *st) {
     gishur_scratch *sc = &st->ctx->scratch;
+    gishur_topo_slot *topo = st->dst_topo;
+    gishur_pos_slot *pos = st->dst_pos;
+    topo->scroll_count = 0U;
+    topo->scroll_overflow = false;
+    topo->has_popovers = false;
+
     for (uint32_t i = 0U; i < st->decl_count; i++) {
         const gishur_decl *d = &st->decls[i];
         uint32_t flags = sc->box_flags[i];
@@ -1344,7 +1428,7 @@ static gishur_status pass_position_and_emit(solve_state *st) {
         if ((d->flags & GISHUR_DECL_CLIP) != 0U) {
             flags |= GISHUR_BOX_CLIPPED;
         }
-        st->dst->pos_nodes[i] = (gishur_pos_node){
+        topo->pos_nodes[i] = (gishur_pos_node){
             .parent = d->parent.value,
             .first_child = sc->first_child[i],
             .next_sibling = sc->next_sibling[i],
@@ -1358,7 +1442,7 @@ static gishur_status pass_position_and_emit(solve_state *st) {
             .main_align = (uint8_t)d->main_align,
             .cross_align = (uint8_t)d->cross_align,
         };
-        st->dst->boxes[i] = (gishur_box){
+        pos->boxes[i] = (gishur_box){
             .x = 0.0f,
             .y = 0.0f,
             .width = sc->width[i],
@@ -1366,13 +1450,21 @@ static gishur_status pass_position_and_emit(solve_state *st) {
             .attach = d->attach,
             .flags = flags,
         };
-        st->dst->reasons[i] = (gishur_reasons){
+        topo->reasons[i] = (gishur_reasons){
             .x = sc->reason_x[i],
             .y = sc->reason_y[i],
         };
-        st->dst->ids[i] = d->id;
+        topo->ids[i] = d->id;
+        if (gishur_attach_idx_is_valid(d->attach)) {
+            gishur_attach_kind ak = st->attachments[d->attach.value].kind;
+            if (ak == GISHUR_ATTACH_CLIP_SCROLL) {
+                scroll_table_insert(topo, i, d->id);
+            } else if (ak == GISHUR_ATTACH_POPOVER) {
+                topo->has_popovers = true;
+            }
+        }
     }
-    return run_position_pass(st->ctx, st->dst, &st->eval_count);
+    return run_position_pass(st->ctx, topo, pos, &st->eval_count);
 }
 
 gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_update *updates, uint32_t update_count,
@@ -1380,16 +1472,16 @@ gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_upd
     if (ctx == NULL || (update_count > 0U && updates == NULL)) {
         return GISHUR_ERR_INVALID_ARG;
     }
-    const gishur_output_slot *src = &ctx->slots[ctx->active_slot];
+    const gishur_topo_slot *topo = &ctx->topo_slots[ctx->active_topo];
+    const gishur_pos_slot *src = &ctx->pos_slots[ctx->active_pos];
     if (ctx->building_frame || src->sequence == 0U) {
         return GISHUR_ERR_STATE;
     }
 
-    uint32_t staging = 1U - ctx->active_slot;
-    gishur_output_slot *dst = &ctx->slots[staging];
+    uint32_t dst_idx = 1U - ctx->active_pos;
+    gishur_pos_slot *dst = &ctx->pos_slots[dst_idx];
     uint32_t n = src->node_count;
     uint32_t a = src->attach_count;
-    uint32_t p = src->paragraph_count;
 
     if (a > 0U) {
         SUHUSH_SYM(copy)(dst->attachments, src->attachments, (size_t)a * sizeof *dst->attachments);
@@ -1398,17 +1490,7 @@ gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_upd
         if (!f_is_finite(updates[k].offset_x) || !f_is_finite(updates[k].offset_y)) {
             return GISHUR_ERR_INVALID_ARG;
         }
-        uint32_t ai = GISHUR_INVALID_ATTACH_VALUE;
-        for (uint32_t i = 0U; i < n; i++) {
-            if (gishur_id_equal(src->ids[i], updates[k].id)) {
-                gishur_attach_idx idx = src->boxes[i].attach;
-                if (gishur_attach_idx_is_valid(idx) && idx.value < a &&
-                    src->attachments[idx.value].kind == GISHUR_ATTACH_CLIP_SCROLL) {
-                    ai = idx.value;
-                }
-                break;
-            }
-        }
+        uint32_t ai = find_scroll_attach(topo, src, updates[k].id);
         if (ai == GISHUR_INVALID_ATTACH_VALUE) {
             return GISHUR_ERR_INVALID_ARG;
         }
@@ -1421,20 +1503,11 @@ gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_upd
     dst->mode_flags = src->mode_flags;
     dst->node_count = n;
     dst->attach_count = a;
-    dst->paragraph_count = p;
 
     if (n > 0U) {
-        SUHUSH_SYM(copy)(dst->pos_nodes, src->pos_nodes, (size_t)n * sizeof *dst->pos_nodes);
         SUHUSH_SYM(copy)(dst->boxes, src->boxes, (size_t)n * sizeof *dst->boxes);
-        SUHUSH_SYM(copy)(dst->reasons, src->reasons, (size_t)n * sizeof *dst->reasons);
-        SUHUSH_SYM(copy)(dst->ids, src->ids, (size_t)n * sizeof *dst->ids);
-    }
-    if (p > 0U) {
-        SUHUSH_SYM(copy)(dst->paragraphs, src->paragraphs, (size_t)p * sizeof *dst->paragraphs);
-    }
-    if (n > 0U) {
         uint32_t eval_count = 0U;
-        gishur_status status = run_position_pass(ctx, dst, &eval_count);
+        gishur_status status = run_position_pass(ctx, topo, dst, &eval_count);
         if (status != GISHUR_OK) {
             return status;
         }
@@ -1442,7 +1515,7 @@ gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_upd
 
     ctx->next_sequence++;
     dst->sequence = ctx->next_sequence;
-    ctx->active_slot = staging;
+    ctx->active_pos = dst_idx;
     if (out_frame != NULL) {
         *out_frame = gishur_committed_frame(ctx);
     }
@@ -1451,7 +1524,7 @@ gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_upd
 
 gishur_status gishur_internal_solve_tree(gishur_ctx *ctx, const gishur_solve_config *config, const gishur_decl *decls,
                                          uint32_t decl_count, const gishur_attach *attachments, uint32_t attach_count,
-                                         gishur_output_slot *dst_slot) {
+                                         gishur_topo_slot *dst_topo, gishur_pos_slot *dst_pos) {
     solve_state st = {
         .ctx = ctx,
         .config = config,
@@ -1459,7 +1532,8 @@ gishur_status gishur_internal_solve_tree(gishur_ctx *ctx, const gishur_solve_con
         .decl_count = decl_count,
         .attachments = attachments,
         .attach_count = attach_count,
-        .dst = dst_slot,
+        .dst_topo = dst_topo,
+        .dst_pos = dst_pos,
         .eval_count = 0U,
         .text_calls = 0U,
     };
@@ -1469,15 +1543,18 @@ gishur_status gishur_internal_solve_tree(gishur_ctx *ctx, const gishur_solve_con
         return status;
     }
 
-    dst_slot->viewport_width = config->viewport_width;
-    dst_slot->viewport_height = config->viewport_height;
-    dst_slot->mode_flags = config->mode_flags;
-    dst_slot->node_count = decl_count;
-    dst_slot->attach_count = attach_count;
-    dst_slot->paragraph_count = 0U;
+    dst_pos->viewport_width = config->viewport_width;
+    dst_pos->viewport_height = config->viewport_height;
+    dst_pos->mode_flags = config->mode_flags;
+    dst_pos->node_count = decl_count;
+    dst_pos->attach_count = attach_count;
+    dst_topo->paragraph_count = 0U;
+    dst_topo->scroll_count = 0U;
+    dst_topo->scroll_overflow = false;
+    dst_topo->has_popovers = false;
 
     if (attach_count > 0U) {
-        SUHUSH_SYM(copy)(dst_slot->attachments, attachments, (size_t)attach_count * sizeof *attachments);
+        SUHUSH_SYM(copy)(dst_pos->attachments, attachments, (size_t)attach_count * sizeof *attachments);
     }
     if (decl_count == 0U) {
         return GISHUR_OK;
@@ -1488,13 +1565,13 @@ gishur_status gishur_internal_solve_tree(gishur_ctx *ctx, const gishur_solve_con
         status = build_topology(&st);
     }
     if (status == GISHUR_OK) {
-        status = pass_intrinsic_width(&st);
+        status = pass_intrinsic_axis(&st, true);
     }
     if (status == GISHUR_OK) {
         status = pass_finalize_axis(&st, true);
     }
     if (status == GISHUR_OK) {
-        status = pass_intrinsic_height(&st);
+        status = pass_intrinsic_axis(&st, false);
     }
     if (status == GISHUR_OK) {
         status = pass_finalize_axis(&st, false);

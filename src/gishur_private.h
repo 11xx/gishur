@@ -48,21 +48,29 @@ typedef struct gishur_pos_node {
     uint8_t cross_align;
 } gishur_pos_node;
 
-typedef struct gishur_output_slot {
-    gishur_box *boxes;
+typedef struct gishur_topo_slot {
     gishur_reasons *reasons;
     gishur_id *ids;
-    gishur_attach *attachments;
     gishur_paragraph_entry *paragraphs;
     gishur_pos_node *pos_nodes;
+    uint32_t *scroll_table;
+    uint32_t scroll_table_cap;
+    uint32_t scroll_count;
+    uint32_t paragraph_count;
+    bool scroll_overflow;
+    bool has_popovers;
+} gishur_topo_slot;
+
+typedef struct gishur_pos_slot {
+    gishur_box *boxes;
+    gishur_attach *attachments;
     uint64_t sequence;
     float viewport_width;
     float viewport_height;
     uint32_t mode_flags;
     uint32_t node_count;
     uint32_t attach_count;
-    uint32_t paragraph_count;
-} gishur_output_slot;
+} gishur_pos_slot;
 
 typedef struct gishur_scratch {
     uint32_t *first_child;
@@ -87,8 +95,10 @@ typedef struct gishur_scratch {
 struct gishur_ctx {
     gishur_limits limits;
     SUHUSH_SYM(arena) arena;
-    gishur_output_slot slots[2];
-    uint32_t active_slot;
+    gishur_topo_slot topo_slots[2];
+    gishur_pos_slot pos_slots[2];
+    uint32_t active_topo;
+    uint32_t active_pos;
     uint64_t next_sequence;
     struct gishur_cache cache;
 
@@ -116,6 +126,6 @@ void gishur_internal_cache_store(struct gishur_cache *cache, const gishur_cache_
 
 gishur_status gishur_internal_solve_tree(gishur_ctx *ctx, const gishur_solve_config *config, const gishur_decl *decls,
                                          uint32_t decl_count, const gishur_attach *attachments, uint32_t attach_count,
-                                         gishur_output_slot *dst_slot);
+                                         gishur_topo_slot *dst_topo, gishur_pos_slot *dst_pos);
 
 #endif
