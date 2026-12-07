@@ -87,6 +87,12 @@ test-c11-gcc: | $(BUILD_DIR)
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
 		$(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_gcc_o2
 	$(BUILD_DIR)/test_core_gcc_o2
+	$(CC_GCC) $(C11_GCC_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_fuzz_gcc_o0
+	$(BUILD_DIR)/test_fuzz_gcc_o0
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_fuzz_gcc_o2
+	$(BUILD_DIR)/test_fuzz_gcc_o2
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_standalone_gcc.o
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
@@ -109,6 +115,12 @@ test-c11-clang: | $(BUILD_DIR)
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
 		$(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_clang_o2
 	$(BUILD_DIR)/test_core_clang_o2
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_fuzz_clang_o0
+	$(BUILD_DIR)/test_fuzz_clang_o0
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_fuzz_clang_o2
+	$(BUILD_DIR)/test_fuzz_clang_o2
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_standalone_clang.o
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
@@ -125,6 +137,12 @@ test-unity: | $(BUILD_DIR)
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
 		$(UNITY_SRC) tests/test_core.c -o $(BUILD_DIR)/test_unity_clang
 	$(BUILD_DIR)/test_unity_clang
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(UNITY_SRC) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_unity_fuzz_gcc
+	$(BUILD_DIR)/test_unity_fuzz_gcc
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
+		$(UNITY_SRC) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_unity_fuzz_clang
+	$(BUILD_DIR)/test_unity_fuzz_clang
 
 test-cpp26-gxx: | $(BUILD_DIR)
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
@@ -151,6 +169,9 @@ test-asan: | $(BUILD_DIR)
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
 		$(INC_FLAGS) $(BASE_DEFINE) $(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_asan
 	$(BUILD_DIR)/test_core_asan
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+		$(INC_FLAGS) $(BASE_DEFINE) $(LIB_SRCS) tests/test_fuzz_invariants.c -lm -o $(BUILD_DIR)/test_fuzz_asan
+	$(BUILD_DIR)/test_fuzz_asan
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
 		$(INC_FLAGS) $(BASE_DEFINE) -c $(UNITY_SRC) -o $(BUILD_DIR)/gishur_asan.o
 	$(CXX_CLANGXX) $(CPP26_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \

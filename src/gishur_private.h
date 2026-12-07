@@ -33,12 +33,28 @@ struct gishur_cache {
     uint64_t evictions;
 };
 
+typedef struct gishur_pos_node {
+    uint32_t parent;
+    uint32_t first_child;
+    uint32_t next_sibling;
+    uint32_t topo_order;
+    float solved_width;
+    float solved_height;
+    gishur_edges padding;
+    float gap;
+    uint8_t algo;
+    uint8_t axis;
+    uint8_t main_align;
+    uint8_t cross_align;
+} gishur_pos_node;
+
 typedef struct gishur_output_slot {
     gishur_box *boxes;
     gishur_reasons *reasons;
     gishur_id *ids;
     gishur_attach *attachments;
     gishur_paragraph_entry *paragraphs;
+    gishur_pos_node *pos_nodes;
     uint64_t sequence;
     float viewport_width;
     float viewport_height;
@@ -60,8 +76,6 @@ typedef struct gishur_scratch {
     float *min_width;
     float *height;
     float *min_height;
-    float *pos_x;
-    float *pos_y;
     uint8_t *reason_x;
     uint8_t *reason_y;
     uint32_t *box_flags;

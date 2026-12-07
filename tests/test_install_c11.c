@@ -90,11 +90,18 @@ int main(void) {
             },
     };
 
+    gishur_attach scroll_att = {
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y,
+        .topology = gishur_topology_empty(),
+    };
+
     gishur_decl decls[3];
     decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
     decls[0].width = gishur_size_fixed(300.0f);
     decls[0].height = gishur_size_fixed(50.0f);
     decls[0].gap = 10.0f;
+    decls[0].attach = gishur_attach_idx_make(0U);
 
     decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
     decls[1].flags = GISHUR_DECL_HAS_TEXT;
@@ -106,19 +113,25 @@ int main(void) {
     decls[2].height = gishur_size_fixed(20.0f);
 
     gishur_frame frame = {0};
-    check(gishur_solve_decls(ctx, &cfg, decls, 3U, NULL, 0U, &frame) == GISHUR_OK, __LINE__);
+    check(gishur_solve_decls(ctx, &cfg, decls, 3U, &scroll_att, 1U, &frame) == GISHUR_OK, __LINE__);
     check(frame.sequence == 1U, __LINE__);
     check(frame.node_count == 3U, __LINE__);
     check(text_calls > 0U, __LINE__);
 
     uint32_t calls_after_first = text_calls;
-    check(gishur_solve_decls(ctx, &cfg, decls, 3U, NULL, 0U, &frame) == GISHUR_OK, __LINE__);
+    check(gishur_solve_decls(ctx, &cfg, decls, 3U, &scroll_att, 1U, &frame) == GISHUR_OK, __LINE__);
     check(frame.sequence == 2U, __LINE__);
+    check(text_calls == calls_after_first, __LINE__);
+
+    gishur_scroll_update upd = {.id = gishur_id_make(1U), .offset_x = 12.0f, .offset_y = 6.0f};
+    check(gishur_reposition_scrolls(ctx, &upd, 1U, &frame) == GISHUR_OK, __LINE__);
+    check(frame.sequence == 3U, __LINE__);
     check(text_calls == calls_after_first, __LINE__);
 
     gishur_box spacer = {0};
     check(gishur_frame_find_box(&frame, gishur_id_make(3U), NULL, &spacer), __LINE__);
-    check_near(spacer.x, 58.0f, __LINE__);
+    check_near(spacer.x, 46.0f, __LINE__);
+    check_near(spacer.y, -6.0f, __LINE__);
     check_near(spacer.width, 242.0f, __LINE__);
     check(strcmp(gishur_status_name(GISHUR_OK), "ok") == 0, __LINE__);
 

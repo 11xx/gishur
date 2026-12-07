@@ -741,6 +741,180 @@ static void test_scroll_and_popover_topology(void) {
     free(buf);
 }
 
+static void test_reposition_scrolls(void) {
+    void *buf = NULL;
+    void *ref_buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+    gishur_ctx *ref = alloc_ctx_with_limits(gishur_limits_default(), &ref_buf);
+    stub_text_host host = {0};
+    stub_text_host ref_host = {0};
+
+    /* Calling reposition before any committed frame fails with GISHUR_ERR_STATE. */
+    gishur_frame untouched = {.sequence = 99U};
+    CHECK(gishur_reposition_scrolls(ctx, NULL, 0U, &untouched) == GISHUR_ERR_STATE);
+    CHECK(untouched.sequence == 99U);
+
+    gishur_attach atts[4];
+    atts[0] = (gishur_attach){
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y,
+        .topology = gishur_topology_empty(),
+        .data.scroll = {.scroll_x = 12.0f, .scroll_y = 18.0f},
+    };
+    atts[1] = (gishur_attach){
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_Y,
+        .topology = gishur_topology_empty(),
+        .data.scroll = {.scroll_x = 99.0f, .scroll_y = 24.0f},
+    };
+    atts[2] = (gishur_attach){
+        .kind = GISHUR_ATTACH_POPOVER,
+        .topology = gishur_topology_empty(),
+        .data.popover =
+            {
+                .offset_x = 6.0f,
+                .offset_y = -4.0f,
+                .expand_x = 5.0f,
+                .expand_y = 3.0f,
+                .element_point = GISHUR_ANCHOR_CENTER_TOP,
+                .target_point = GISHUR_ANCHOR_RIGHT_BOTTOM,
+            },
+    };
+    atts[2].topology.anchor_target = gishur_node_idx_make(3U);
+    atts[2].topology.collision_boundary = gishur_node_idx_make(0U);
+    atts[3] = (gishur_attach){
+        .kind = GISHUR_ATTACH_POPOVER,
+        .topology = gishur_topology_empty(),
+        .data.popover =
+            {
+                .offset_x = 4.0f,
+                .offset_y = 8.0f,
+                .expand_x = -2.0f,
+                .expand_y = 2.0f,
+                .element_point = GISHUR_ANCHOR_LEFT_TOP,
+                .target_point = GISHUR_ANCHOR_LEFT_BOTTOM,
+            },
+    };
+    atts[3].topology.anchor_target = gishur_node_idx_make(4U);
+
+    gishur_decl decls[6];
+    decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    decls[0].width = gishur_size_fixed(320.0f);
+    decls[0].height = gishur_size_fixed(240.0f);
+
+    decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
+    decls[1].axis = GISHUR_AXIS_VERTICAL;
+    decls[1].width = gishur_size_fixed(260.0f);
+    decls[1].height = gishur_size_fixed(200.0f);
+    decls[1].padding = gishur_edges_make(10.0f, 8.0f, 14.0f, 6.0f);
+    decls[1].attach = gishur_attach_idx_make(0U);
+
+    decls[2] = gishur_decl_default(gishur_id_make(3U), gishur_node_idx_make(1U));
+    decls[2].axis = GISHUR_AXIS_VERTICAL;
+    decls[2].width = gishur_size_fixed(200.0f);
+    decls[2].height = gishur_size_fixed(140.0f);
+    decls[2].padding = gishur_edges_all(6.0f);
+    decls[2].attach = gishur_attach_idx_make(1U);
+
+    decls[3] = gishur_decl_default(gishur_id_make(4U), gishur_node_idx_make(2U));
+    decls[3].width = gishur_size_fit(0.0f, 0.0f);
+    decls[3].height = gishur_size_fit(0.0f, 0.0f);
+    decls[3].flags = GISHUR_DECL_HAS_TEXT;
+    decls[3].text.utf8 = "anchor-item";
+    decls[3].text.len = 11U;
+
+    decls[4] = gishur_decl_default(gishur_id_make(5U), gishur_node_idx_make(0U));
+    decls[4].width = gishur_size_fixed(90.0f);
+    decls[4].height = gishur_size_fixed(36.0f);
+    decls[4].attach = gishur_attach_idx_make(2U);
+
+    decls[5] = gishur_decl_default(gishur_id_make(6U), gishur_node_idx_make(0U));
+    decls[5].width = gishur_size_fixed(50.0f);
+    decls[5].height = gishur_size_fixed(22.0f);
+    decls[5].attach = gishur_attach_idx_make(3U);
+
+    gishur_solve_config cfg = make_config(320.0f, 240.0f, gishur_rev_make(1U), &host);
+    cfg.mode_flags = GISHUR_MODE_CORE | GISHUR_MODE_POPOVER;
+    gishur_solve_config ref_cfg = make_config(320.0f, 240.0f, gishur_rev_make(1U), &ref_host);
+    ref_cfg.mode_flags = cfg.mode_flags;
+
+    gishur_frame fast = {0};
+    gishur_frame full = {0};
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 6U, atts, 4U, &fast) == GISHUR_OK);
+    CHECK(fast.sequence == 1U);
+    CHECK(host.call_count > 0U);
+
+    /* Chained reposition updates must trigger zero text callbacks and match full solve bit-for-bit. */
+    uint32_t calls_before = host.call_count;
+    gishur_scroll_update u1[2] = {
+        {.id = gishur_id_make(2U), .offset_x = 35.5f, .offset_y = -10.25f},
+        {.id = gishur_id_make(3U), .offset_x = 77.0f, .offset_y = 61.75f},
+    };
+    CHECK(gishur_reposition_scrolls(ctx, u1, 2U, &fast) == GISHUR_OK);
+    CHECK(host.call_count == calls_before);
+    CHECK(fast.sequence == 2U);
+
+    atts[0].data.scroll.scroll_x = 35.5f;
+    atts[0].data.scroll.scroll_y = -10.25f;
+    atts[1].data.scroll.scroll_x = 77.0f;
+    atts[1].data.scroll.scroll_y = 61.75f;
+    CHECK(gishur_solve_decls(ref, &ref_cfg, decls, 6U, atts, 4U, &full) == GISHUR_OK);
+    for (uint32_t i = 0U; i < 6U; i++) {
+        CHECK(fast.boxes[i].x == full.boxes[i].x);
+        CHECK(fast.boxes[i].y == full.boxes[i].y);
+        CHECK(fast.boxes[i].width == full.boxes[i].width);
+        CHECK(fast.boxes[i].height == full.boxes[i].height);
+        CHECK(fast.boxes[i].flags == full.boxes[i].flags);
+    }
+
+    /* Second chained update modifies only outer container; inner preserves 61.75f. */
+    gishur_scroll_update u2 = {.id = gishur_id_make(2U), .offset_x = 0.0f, .offset_y = 140.0f};
+    CHECK(gishur_reposition_scrolls(ctx, &u2, 1U, &fast) == GISHUR_OK);
+    CHECK(host.call_count == calls_before);
+    CHECK(fast.sequence == 3U);
+
+    atts[0].data.scroll.scroll_x = 0.0f;
+    atts[0].data.scroll.scroll_y = 140.0f;
+    CHECK(gishur_solve_decls(ref, &ref_cfg, decls, 6U, atts, 4U, &full) == GISHUR_OK);
+    for (uint32_t i = 0U; i < 6U; i++) {
+        CHECK(fast.boxes[i].x == full.boxes[i].x);
+        CHECK(fast.boxes[i].y == full.boxes[i].y);
+        CHECK(fast.boxes[i].width == full.boxes[i].width);
+        CHECK(fast.boxes[i].height == full.boxes[i].height);
+    }
+
+    /* Errors preserve committed frame sequence 3 atomically. */
+    gishur_scroll_update bad_nan[2] = {
+        {.id = gishur_id_make(2U), .offset_x = 1.0f, .offset_y = 2.0f},
+        {.id = gishur_id_make(3U), .offset_x = NAN, .offset_y = 0.0f},
+    };
+    untouched = fast;
+    CHECK(gishur_reposition_scrolls(ctx, bad_nan, 2U, &untouched) == GISHUR_ERR_INVALID_ARG);
+    CHECK(untouched.sequence == 3U);
+    CHECK(gishur_committed_frame(ctx).sequence == 3U);
+    CHECK(gishur_committed_frame(ctx).attachments[0].data.scroll.scroll_y == 140.0f);
+
+    gishur_scroll_update bad_id = {.id = gishur_id_make(999U), .offset_x = 1.0f, .offset_y = 2.0f};
+    CHECK(gishur_reposition_scrolls(ctx, &bad_id, 1U, &untouched) == GISHUR_ERR_INVALID_ARG);
+    gishur_scroll_update non_scroll = {.id = gishur_id_make(4U), .offset_x = 1.0f, .offset_y = 2.0f};
+    CHECK(gishur_reposition_scrolls(ctx, &non_scroll, 1U, &untouched) == GISHUR_ERR_INVALID_ARG);
+    CHECK(gishur_reposition_scrolls(ctx, NULL, 1U, &untouched) == GISHUR_ERR_INVALID_ARG);
+    CHECK(gishur_reposition_scrolls(NULL, NULL, 0U, &untouched) == GISHUR_ERR_INVALID_ARG);
+
+    CHECK(gishur_frame_begin(ctx, &cfg) == GISHUR_OK);
+    CHECK(gishur_reposition_scrolls(ctx, &u2, 1U, &untouched) == GISHUR_ERR_STATE);
+    gishur_frame_abort(ctx);
+    CHECK(gishur_committed_frame(ctx).sequence == 3U);
+
+    /* Non-finite scroll offset rejected consistently by gishur_solve_decls. */
+    atts[0].data.scroll.scroll_x = INFINITY;
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 6U, atts, 4U, &untouched) == GISHUR_ERR_INVALID_ARG);
+    CHECK(gishur_committed_frame(ctx).sequence == 3U);
+
+    free(ref_buf);
+    free(buf);
+}
+
 static void test_tracks_sliver_and_extended_popovers(void) {
     void *buf = NULL;
     gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
@@ -850,6 +1024,7 @@ int main(void) {
     test_cache_collision_key_equality();
     test_atomic_publication_and_limits();
     test_scroll_and_popover_topology();
+    test_reposition_scrolls();
     test_tracks_sliver_and_extended_popovers();
     test_names_and_reset();
     printf("test_core: all checks passed\n");

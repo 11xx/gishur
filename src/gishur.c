@@ -51,6 +51,7 @@ GISHUR_STATIC_ASSERT(alignof(gishur_attach) <= alignof(gishur_ctx), "attach alig
 GISHUR_STATIC_ASSERT(alignof(gishur_paragraph_entry) <= alignof(gishur_ctx), "paragraph align");
 GISHUR_STATIC_ASSERT(alignof(gishur_decl) <= alignof(gishur_ctx), "decl align");
 GISHUR_STATIC_ASSERT(alignof(gishur_cache_entry) <= alignof(gishur_ctx), "cache entry align");
+GISHUR_STATIC_ASSERT(alignof(gishur_pos_node) <= alignof(gishur_ctx), "pos_node align");
 
 static bool limits_valid(const gishur_limits *lim) {
     return lim != NULL && lim->max_nodes > 0U && lim->max_depth > 0U && lim->max_evals > 0U;
@@ -95,6 +96,7 @@ static bool plan_slot_bytes(size_t *off, const gishur_limits *lim) {
            plan_reserve(off, n, sizeof(gishur_reasons), alignof(gishur_reasons)) &&
            plan_reserve(off, n, sizeof(gishur_id), alignof(gishur_id)) &&
            plan_reserve(off, n, sizeof(gishur_paragraph_entry), alignof(gishur_paragraph_entry)) &&
+           plan_reserve(off, n, sizeof(gishur_pos_node), alignof(gishur_pos_node)) &&
            plan_reserve(off, a, sizeof(gishur_attach), alignof(gishur_attach));
 }
 
@@ -105,7 +107,7 @@ static bool plan_scratch_bytes(size_t *off, const gishur_limits *lim) {
             return false;
         }
     }
-    for (uint32_t i = 0U; i < 6U; i++) {
+    for (uint32_t i = 0U; i < 4U; i++) {
         if (!plan_reserve(off, n, sizeof(float), alignof(float))) {
             return false;
         }
@@ -146,6 +148,8 @@ static bool alloc_output_slot(SUHUSH_SYM(arena) * arena, const gishur_limits *li
     slot->ids = (gishur_id *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_id), alignof(gishur_id));
     slot->paragraphs = (gishur_paragraph_entry *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_paragraph_entry),
                                                                                alignof(gishur_paragraph_entry));
+    slot->pos_nodes =
+        (gishur_pos_node *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(gishur_pos_node), alignof(gishur_pos_node));
     if (a > 0U) {
         slot->attachments =
             (gishur_attach *)SUHUSH_SYM(arena_alloc_array)(arena, a, sizeof(gishur_attach), alignof(gishur_attach));
@@ -153,7 +157,8 @@ static bool alloc_output_slot(SUHUSH_SYM(arena) * arena, const gishur_limits *li
             return false;
         }
     }
-    return slot->boxes != NULL && slot->reasons != NULL && slot->ids != NULL && slot->paragraphs != NULL;
+    return slot->boxes != NULL && slot->reasons != NULL && slot->ids != NULL && slot->paragraphs != NULL &&
+           slot->pos_nodes != NULL;
 }
 
 static bool alloc_scratch(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, gishur_scratch *sc) {
@@ -172,8 +177,6 @@ static bool alloc_scratch(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, g
     sc->min_width = (float *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(float), alignof(float));
     sc->height = (float *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(float), alignof(float));
     sc->min_height = (float *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(float), alignof(float));
-    sc->pos_x = (float *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(float), alignof(float));
-    sc->pos_y = (float *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(float), alignof(float));
 
     sc->visited = (uint8_t *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(uint8_t), alignof(uint8_t));
     sc->reason_x = (uint8_t *)SUHUSH_SYM(arena_alloc_array)(arena, n, sizeof(uint8_t), alignof(uint8_t));
@@ -183,8 +186,8 @@ static bool alloc_scratch(SUHUSH_SYM(arena) * arena, const gishur_limits *lim, g
     return sc->first_child != NULL && sc->last_child != NULL && sc->next_sibling != NULL && sc->child_count != NULL &&
            sc->depth != NULL && sc->topo_order != NULL && sc->box_flags != NULL && sc->para_index != NULL &&
            sc->work_children != NULL && sc->width != NULL && sc->min_width != NULL && sc->height != NULL &&
-           sc->min_height != NULL && sc->pos_x != NULL && sc->pos_y != NULL && sc->visited != NULL &&
-           sc->reason_x != NULL && sc->reason_y != NULL && sc->work_active != NULL;
+           sc->min_height != NULL && sc->visited != NULL && sc->reason_x != NULL && sc->reason_y != NULL &&
+           sc->work_active != NULL;
 }
 
 gishur_status gishur_init(gishur_mem_desc mem, const gishur_limits *limits, gishur_ctx **out_ctx) {
@@ -306,6 +309,16 @@ static gishur_frame frame_from_slot(const gishur_output_slot *slot) {
     return frame;
 }
 
+static void publish_slot(gishur_ctx *ctx, uint32_t staging, gishur_frame *out_frame) {
+    gishur_output_slot *dst = &ctx->slots[staging];
+    ctx->next_sequence++;
+    dst->sequence = ctx->next_sequence;
+    ctx->active_slot = staging;
+    if (out_frame != NULL) {
+        *out_frame = frame_from_slot(dst);
+    }
+}
+
 static gishur_status solve_and_publish(gishur_ctx *ctx, const gishur_solve_config *config, const gishur_decl *decls,
                                        uint32_t decl_count, const gishur_attach *attachments, uint32_t attach_count,
                                        gishur_frame *out_frame) {
@@ -315,12 +328,7 @@ static gishur_status solve_and_publish(gishur_ctx *ctx, const gishur_solve_confi
     if (status != GISHUR_OK) {
         return status;
     }
-    ctx->next_sequence++;
-    dst->sequence = ctx->next_sequence;
-    ctx->active_slot = staging;
-    if (out_frame != NULL) {
-        *out_frame = frame_from_slot(dst);
-    }
+    publish_slot(ctx, staging, out_frame);
     return GISHUR_OK;
 }
 

@@ -61,11 +61,17 @@ int main() {
     cfg.env_rev = gishur_rev_make(1U);
     cfg.mode_flags = GISHUR_MODE_CORE;
 
+    gishur_attach scroll_att{};
+    scroll_att.kind = GISHUR_ATTACH_CLIP_SCROLL;
+    scroll_att.flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y;
+    scroll_att.topology = gishur_topology_empty();
+
     std::array<gishur_decl, 3> decls{};
     decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
     decls[0].width = gishur_size_fixed(300.0f);
     decls[0].height = gishur_size_fixed(40.0f);
     decls[0].gap = 10.0f;
+    decls[0].attach = gishur_attach_idx_make(0U);
 
     decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
     decls[1].width = gishur_size_fixed(90.0f);
@@ -76,13 +82,21 @@ int main() {
     decls[2].height = gishur_size_fixed(20.0f);
 
     gishur_frame frame{};
-    check(gishur_solve_decls(ctx, &cfg, decls.data(), 3U, nullptr, 0U, &frame) == GISHUR_OK, __LINE__);
+    check(gishur_solve_decls(ctx, &cfg, decls.data(), 3U, &scroll_att, 1U, &frame) == GISHUR_OK, __LINE__);
     check(frame.sequence == 1U, __LINE__);
     check(frame.node_count == 3U, __LINE__);
 
+    gishur_scroll_update upd{};
+    upd.id = gishur_id_make(1U);
+    upd.offset_x = 20.0f;
+    upd.offset_y = 5.0f;
+    check(gishur_reposition_scrolls(ctx, &upd, 1U, &frame) == GISHUR_OK, __LINE__);
+    check(frame.sequence == 2U, __LINE__);
+
     gishur_box grow_box{};
     check(gishur_frame_find_box(&frame, gishur_id_make(3U), nullptr, &grow_box), __LINE__);
-    check_near(grow_box.x, 100.0f, __LINE__);
+    check_near(grow_box.x, 80.0f, __LINE__);
+    check_near(grow_box.y, -5.0f, __LINE__);
     check_near(grow_box.width, 200.0f, __LINE__);
     check(std::strcmp(gishur_status_name(GISHUR_OK), "ok") == 0, __LINE__);
 

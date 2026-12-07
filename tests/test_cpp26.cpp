@@ -91,10 +91,18 @@ int main() {
 
     check(gishur_frame_begin(ctx, &cfg) == GISHUR_OK, __LINE__);
 
+    gishur_attach scroll_att{};
+    scroll_att.kind = GISHUR_ATTACH_CLIP_SCROLL;
+    scroll_att.flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y;
+    scroll_att.topology = gishur_topology_empty();
+    gishur_attach_idx scroll_idx{};
+    check(gishur_attach_push(ctx, &scroll_att, &scroll_idx) == GISHUR_OK, __LINE__);
+
     gishur_decl root = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
     root.width = gishur_size_fixed(300.0f);
     root.height = gishur_size_fixed(60.0f);
     root.gap = 10.0f;
+    root.attach = scroll_idx;
     gishur_node_idx root_idx{};
     check(gishur_node_push(ctx, &root, &root_idx) == GISHUR_OK, __LINE__);
 
@@ -126,14 +134,35 @@ int main() {
     check(gishur_frame_find_paragraph(&frame, label_idx, &pr), __LINE__);
     check(pr.token.handle == 2U, __LINE__);
 
-    /* Overflow on a direct solve keeps committed frame 1 intact. */
+    /* Scroll reposition from C++26 updates child coordinates with zero text callbacks. */
+    const uint32_t calls_before = tc.calls;
+    gishur_scroll_update upd{};
+    upd.id = gishur_id_make(1U);
+    upd.offset_x = 15.0f;
+    upd.offset_y = 22.5f;
+    check(gishur_reposition_scrolls(ctx, &upd, 1U, &frame) == GISHUR_OK, __LINE__);
+    check(tc.calls == calls_before, __LINE__);
+    check(frame.sequence == 2U, __LINE__);
+    check_near(frame.boxes[label_idx.value].x, -15.0f, __LINE__);
+    check_near(frame.boxes[label_idx.value].y, -22.5f, __LINE__);
+    check_near(frame.boxes[spacer_idx.value].x, 43.0f, __LINE__);
+    check_near(frame.boxes[spacer_idx.value].y, -22.5f, __LINE__);
+
+    gishur_scroll_update bad_upd{};
+    bad_upd.id = gishur_id_make(1U);
+    bad_upd.offset_x = NAN;
+    bad_upd.offset_y = 0.0f;
+    check(gishur_reposition_scrolls(ctx, &bad_upd, 1U, &frame) == GISHUR_ERR_INVALID_ARG, __LINE__);
+    check(gishur_committed_frame(ctx).sequence == 2U, __LINE__);
+
+    /* Overflow on a direct solve keeps committed frame 2 intact. */
     std::array<gishur_decl, 9> too_many{};
     for (uint32_t i = 0; i < 9U; ++i) {
         too_many[i] = gishur_decl_default(gishur_id_make(10U + i), gishur_node_idx_invalid());
     }
     check(gishur_solve_decls(ctx, &cfg, too_many.data(), 9U, nullptr, 0U, &frame) == GISHUR_ERR_NO_CAPACITY, __LINE__);
     const gishur_frame committed = gishur_committed_frame(ctx);
-    check(committed.sequence == 1U && committed.node_count == 3U, __LINE__);
+    check(committed.sequence == 2U && committed.node_count == 3U, __LINE__);
 
     /* Verify C++26 interoperability of tracks and sliver APIs. */
     std::array<gishur_track_spec, 2> tracks{};

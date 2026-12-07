@@ -299,6 +299,12 @@ typedef struct gishur_scroll_attach {
     float content_height;
 } gishur_scroll_attach;
 
+typedef struct gishur_scroll_update {
+    gishur_id id;
+    float offset_x;
+    float offset_y;
+} gishur_scroll_update;
+
 typedef struct gishur_popover_attach {
     float offset_x;
     float offset_y;
@@ -460,6 +466,11 @@ void gishur_reset(gishur_ctx *ctx);
 gishur_status gishur_solve_decls(gishur_ctx *ctx, const gishur_solve_config *config, const gishur_decl *decls,
                                  uint32_t decl_count, const gishur_attach *attachments, uint32_t attach_count,
                                  gishur_frame *out_frame);
+
+/* Recomputes committed-frame positions after scroll updates with zero text callbacks.
+ * updates may be NULL when update_count == 0; out_frame is nullable. */
+gishur_status gishur_reposition_scrolls(gishur_ctx *ctx, const gishur_scroll_update *updates, uint32_t update_count,
+                                        gishur_frame *out_frame);
 
 /* Incremental staged frame builder; failed commits keep the prior frame intact. */
 gishur_status gishur_frame_begin(gishur_ctx *ctx, const gishur_solve_config *config);
