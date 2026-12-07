@@ -1,17 +1,17 @@
-#ifndef BASE_CHECKED_H
-#define BASE_CHECKED_H
+#ifndef SUHUSH_CHECKED_H
+#define SUHUSH_CHECKED_H
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-#include "base/prefix.h"
+#include "suhush/prefix.h"
 
-static inline bool CBASE0_SYM(is_pow2)(size_t value) {
+static inline bool SUHUSH_SYM(is_pow2)(size_t value) {
     return value != 0U && (value & (value - 1U)) == 0U;
 }
 
-static inline bool CBASE0_SYM(size_add)(size_t a, size_t b, size_t *out) {
+static inline bool SUHUSH_SYM(size_add)(size_t a, size_t b, size_t *out) {
     if (b > SIZE_MAX - a) {
         return false;
     }
@@ -19,7 +19,7 @@ static inline bool CBASE0_SYM(size_add)(size_t a, size_t b, size_t *out) {
     return true;
 }
 
-static inline bool CBASE0_SYM(size_sub)(size_t a, size_t b, size_t *out) {
+static inline bool SUHUSH_SYM(size_sub)(size_t a, size_t b, size_t *out) {
     if (b > a) {
         return false;
     }
@@ -27,7 +27,7 @@ static inline bool CBASE0_SYM(size_sub)(size_t a, size_t b, size_t *out) {
     return true;
 }
 
-static inline bool CBASE0_SYM(size_mul)(size_t a, size_t b, size_t *out) {
+static inline bool SUHUSH_SYM(size_mul)(size_t a, size_t b, size_t *out) {
     if (a != 0U && b > SIZE_MAX / a) {
         return false;
     }
@@ -35,8 +35,8 @@ static inline bool CBASE0_SYM(size_mul)(size_t a, size_t b, size_t *out) {
     return true;
 }
 
-static inline bool CBASE0_SYM(align_up)(size_t value, size_t alignment, size_t *out) {
-    if (!CBASE0_SYM(is_pow2)(alignment)) {
+static inline bool SUHUSH_SYM(align_up)(size_t value, size_t alignment, size_t *out) {
+    if (!SUHUSH_SYM(is_pow2)(alignment)) {
         return false;
     }
     size_t mask = alignment - 1U;
@@ -47,7 +47,7 @@ static inline bool CBASE0_SYM(align_up)(size_t value, size_t alignment, size_t *
     return true;
 }
 
-static inline bool CBASE0_SYM(u32_add)(uint32_t a, uint32_t b, uint32_t *out) {
+static inline bool SUHUSH_SYM(u32_add)(uint32_t a, uint32_t b, uint32_t *out) {
     if (b > UINT32_MAX - a) {
         return false;
     }
@@ -55,7 +55,7 @@ static inline bool CBASE0_SYM(u32_add)(uint32_t a, uint32_t b, uint32_t *out) {
     return true;
 }
 
-static inline bool CBASE0_SYM(u32_mul)(uint32_t a, uint32_t b, uint32_t *out) {
+static inline bool SUHUSH_SYM(u32_mul)(uint32_t a, uint32_t b, uint32_t *out) {
     if (a != 0U && b > UINT32_MAX / a) {
         return false;
     }
@@ -63,7 +63,7 @@ static inline bool CBASE0_SYM(u32_mul)(uint32_t a, uint32_t b, uint32_t *out) {
     return true;
 }
 
-static inline bool CBASE0_SYM(size_to_u32)(size_t value, uint32_t *out) {
+static inline bool SUHUSH_SYM(size_to_u32)(size_t value, uint32_t *out) {
     if (value > UINT32_MAX) {
         return false;
     }
@@ -71,7 +71,7 @@ static inline bool CBASE0_SYM(size_to_u32)(size_t value, uint32_t *out) {
     return true;
 }
 
-static inline uint32_t CBASE0_SYM(clz32)(uint32_t value) {
+static inline uint32_t SUHUSH_SYM(clz32)(uint32_t value) {
     if (value == 0U) {
         return 32U;
     }
@@ -98,7 +98,7 @@ static inline uint32_t CBASE0_SYM(clz32)(uint32_t value) {
     return count;
 }
 
-static inline uint32_t CBASE0_SYM(ctz32)(uint32_t value) {
+static inline uint32_t SUHUSH_SYM(ctz32)(uint32_t value) {
     if (value == 0U) {
         return 32U;
     }
@@ -125,11 +125,11 @@ static inline uint32_t CBASE0_SYM(ctz32)(uint32_t value) {
     return count;
 }
 
-static inline uint64_t CBASE0_SYM(hash64_init)(void) {
+static inline uint64_t SUHUSH_SYM(hash64_init)(void) {
     return UINT64_C(0xcbf29ce484222325);
 }
 
-static inline uint64_t CBASE0_SYM(hash64_u32)(uint64_t seed, uint32_t value) {
+static inline uint64_t SUHUSH_SYM(hash64_u32)(uint64_t seed, uint32_t value) {
     uint64_t h = seed;
     for (uint32_t shift = 0U; shift < 32U; shift += 8U) {
         h ^= (uint64_t)((value >> shift) & UINT32_C(0xFF));
@@ -138,7 +138,7 @@ static inline uint64_t CBASE0_SYM(hash64_u32)(uint64_t seed, uint32_t value) {
     return h;
 }
 
-static inline uint64_t CBASE0_SYM(hash64_u64)(uint64_t seed, uint64_t value) {
+static inline uint64_t SUHUSH_SYM(hash64_u64)(uint64_t seed, uint64_t value) {
     uint64_t h = seed;
     for (uint32_t shift = 0U; shift < 64U; shift += 8U) {
         h ^= (value >> shift) & UINT64_C(0xFF);

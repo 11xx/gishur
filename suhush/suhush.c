@@ -6,7 +6,7 @@
 #error "base requires IEEE-754 floating-point arithmetic; disable -ffast-math"
 #endif
 
-#include "base/base.h"
+#include "suhush/suhush.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -17,9 +17,9 @@ static void write_byte_raw(unsigned char *dst, size_t index, unsigned char value
     *slot = value;
 }
 
-bool CBASE0_SYM(storage_init)(void *ptr, size_t size, size_t alignment, CBASE0_SYM(storage_kind) kind,
-                              CBASE0_SYM(storage) * out) {
-    if (out == NULL || !CBASE0_SYM(is_pow2)(alignment)) {
+bool SUHUSH_SYM(storage_init)(void *ptr, size_t size, size_t alignment, SUHUSH_SYM(storage_kind) kind,
+                              SUHUSH_SYM(storage) * out) {
+    if (out == NULL || !SUHUSH_SYM(is_pow2)(alignment)) {
         return false;
     }
     if (size > 0U && ptr == NULL) {
@@ -29,7 +29,7 @@ bool CBASE0_SYM(storage_init)(void *ptr, size_t size, size_t alignment, CBASE0_S
         return false;
     }
 
-    CBASE0_SYM(storage)
+    SUHUSH_SYM(storage)
     result = {
         .base = (unsigned char *)ptr,
         .size = size,
@@ -40,17 +40,17 @@ bool CBASE0_SYM(storage_init)(void *ptr, size_t size, size_t alignment, CBASE0_S
     return true;
 }
 
-bool CBASE0_SYM(storage_slice)(CBASE0_SYM(storage) storage, size_t offset, size_t count, size_t elem_size,
+bool SUHUSH_SYM(storage_slice)(SUHUSH_SYM(storage) storage, size_t offset, size_t count, size_t elem_size,
                                size_t elem_align, void **out_ptr) {
-    if (out_ptr == NULL || !CBASE0_SYM(is_pow2)(elem_align)) {
+    if (out_ptr == NULL || !SUHUSH_SYM(is_pow2)(elem_align)) {
         return false;
     }
     size_t total_bytes = 0U;
     size_t end_offset = 0U;
-    if (!CBASE0_SYM(size_mul)(count, elem_size, &total_bytes)) {
+    if (!SUHUSH_SYM(size_mul)(count, elem_size, &total_bytes)) {
         return false;
     }
-    if (!CBASE0_SYM(size_add)(offset, total_bytes, &end_offset)) {
+    if (!SUHUSH_SYM(size_add)(offset, total_bytes, &end_offset)) {
         return false;
     }
     if (end_offset > storage.size) {
@@ -67,7 +67,7 @@ bool CBASE0_SYM(storage_slice)(CBASE0_SYM(storage) storage, size_t offset, size_
     return true;
 }
 
-void CBASE0_SYM(zero)(void *dst, size_t len) {
+void SUHUSH_SYM(zero)(void *dst, size_t len) {
     if (len == 0U || dst == NULL) {
         return;
     }
@@ -77,7 +77,7 @@ void CBASE0_SYM(zero)(void *dst, size_t len) {
     }
 }
 
-void CBASE0_SYM(fill)(void *dst, unsigned char byte, size_t len) {
+void SUHUSH_SYM(fill)(void *dst, unsigned char byte, size_t len) {
     if (len == 0U || dst == NULL) {
         return;
     }
@@ -87,7 +87,7 @@ void CBASE0_SYM(fill)(void *dst, unsigned char byte, size_t len) {
     }
 }
 
-void CBASE0_SYM(copy)(void *dst, const void *src, size_t len) {
+void SUHUSH_SYM(copy)(void *dst, const void *src, size_t len) {
     if (len == 0U || dst == NULL || src == NULL || dst == src) {
         return;
     }
@@ -98,7 +98,7 @@ void CBASE0_SYM(copy)(void *dst, const void *src, size_t len) {
     }
 }
 
-void CBASE0_SYM(move)(void *dst, const void *src, size_t len) {
+void SUHUSH_SYM(move)(void *dst, const void *src, size_t len) {
     if (len == 0U || dst == NULL || src == NULL || dst == src) {
         return;
     }
@@ -117,7 +117,7 @@ void CBASE0_SYM(move)(void *dst, const void *src, size_t len) {
     }
 }
 
-bool CBASE0_SYM(equal)(const void *a, const void *b, size_t len) {
+bool SUHUSH_SYM(equal)(const void *a, const void *b, size_t len) {
     if (len == 0U) {
         return true;
     }
@@ -134,7 +134,7 @@ bool CBASE0_SYM(equal)(const void *a, const void *b, size_t len) {
     return true;
 }
 
-size_t CBASE0_SYM(cstr_len)(const char *str, size_t max_len) {
+size_t SUHUSH_SYM(cstr_len)(const char *str, size_t max_len) {
     if (str == NULL) {
         return 0U;
     }
@@ -145,7 +145,7 @@ size_t CBASE0_SYM(cstr_len)(const char *str, size_t max_len) {
     return len;
 }
 
-uint64_t CBASE0_SYM(hash64_bytes)(uint64_t seed, const unsigned char *data, size_t len) {
+uint64_t SUHUSH_SYM(hash64_bytes)(uint64_t seed, const unsigned char *data, size_t len) {
     uint64_t h = seed;
     if (data == NULL || len == 0U) {
         return h;
@@ -157,8 +157,8 @@ uint64_t CBASE0_SYM(hash64_bytes)(uint64_t seed, const unsigned char *data, size
     return h;
 }
 
-uint32_t CBASE0_SYM(float_to_bits)(float value) {
-    CBASE0_STATIC_ASSERT(sizeof(float) == sizeof(uint32_t), "float must be 32 bits");
+uint32_t SUHUSH_SYM(float_to_bits)(float value) {
+    SUHUSH_STATIC_ASSERT(sizeof(float) == sizeof(uint32_t), "float must be 32 bits");
     uint32_t bits = 0U;
     const unsigned char *src = (const unsigned char *)&value;
     unsigned char *dst = (unsigned char *)&bits;
@@ -168,8 +168,8 @@ uint32_t CBASE0_SYM(float_to_bits)(float value) {
     return bits;
 }
 
-float CBASE0_SYM(bits_to_float)(uint32_t bits) {
-    CBASE0_STATIC_ASSERT(sizeof(float) == sizeof(uint32_t), "float must be 32 bits");
+float SUHUSH_SYM(bits_to_float)(uint32_t bits) {
+    SUHUSH_STATIC_ASSERT(sizeof(float) == sizeof(uint32_t), "float must be 32 bits");
     float value = 0.0f;
     const unsigned char *src = (const unsigned char *)&bits;
     unsigned char *dst = (unsigned char *)&value;
@@ -179,8 +179,8 @@ float CBASE0_SYM(bits_to_float)(uint32_t bits) {
     return value;
 }
 
-bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) * out) {
-    if (out == NULL || !CBASE0_SYM(is_pow2)(storage.alignment)) {
+bool SUHUSH_SYM(arena_init)(SUHUSH_SYM(storage) storage, SUHUSH_SYM(arena) * out) {
+    if (out == NULL || !SUHUSH_SYM(is_pow2)(storage.alignment)) {
         return false;
     }
     if (storage.size > 0U && storage.base == NULL) {
@@ -189,7 +189,7 @@ bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) * out
     if (storage.base != NULL && ((uintptr_t)storage.base & (uintptr_t)(storage.alignment - 1U)) != 0U) {
         return false;
     }
-    CBASE0_SYM(arena)
+    SUHUSH_SYM(arena)
     result = {
         .base = storage.base,
         .capacity = storage.size,
@@ -202,22 +202,22 @@ bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) * out
     return true;
 }
 
-void CBASE0_SYM(arena_reset)(CBASE0_SYM(arena) * arena) {
+void SUHUSH_SYM(arena_reset)(SUHUSH_SYM(arena) * arena) {
     if (arena == NULL) {
         return;
     }
     arena->offset = 0U;
 }
 
-CBASE0_SYM(arena_mark) CBASE0_SYM(arena_save)(const CBASE0_SYM(arena) * arena) {
-    CBASE0_SYM(arena_mark)
+SUHUSH_SYM(arena_mark) SUHUSH_SYM(arena_save)(const SUHUSH_SYM(arena) * arena) {
+    SUHUSH_SYM(arena_mark)
     mark = {
         .offset = (arena != NULL) ? arena->offset : 0U,
     };
     return mark;
 }
 
-bool CBASE0_SYM(arena_rewind)(CBASE0_SYM(arena) * arena, CBASE0_SYM(arena_mark) mark) {
+bool SUHUSH_SYM(arena_rewind)(SUHUSH_SYM(arena) * arena, SUHUSH_SYM(arena_mark) mark) {
     if (arena == NULL || mark.offset > arena->offset) {
         return false;
     }
@@ -225,8 +225,8 @@ bool CBASE0_SYM(arena_rewind)(CBASE0_SYM(arena) * arena, CBASE0_SYM(arena_mark) 
     return true;
 }
 
-void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) * arena, size_t size, size_t alignment) {
-    if (arena == NULL || !CBASE0_SYM(is_pow2)(alignment)) {
+void *SUHUSH_SYM(arena_alloc)(SUHUSH_SYM(arena) * arena, size_t size, size_t alignment) {
+    if (arena == NULL || !SUHUSH_SYM(is_pow2)(alignment)) {
         return NULL;
     }
     if (arena->base == NULL) {
@@ -242,10 +242,10 @@ void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) * arena, size_t size, size_t ali
     size_t padding = (size_t)(aligned_addr - cur_addr);
     size_t start = 0U;
     size_t next = 0U;
-    if (!CBASE0_SYM(size_add)(arena->offset, padding, &start)) {
+    if (!SUHUSH_SYM(size_add)(arena->offset, padding, &start)) {
         return NULL;
     }
-    if (!CBASE0_SYM(size_add)(start, size, &next)) {
+    if (!SUHUSH_SYM(size_add)(start, size, &next)) {
         return NULL;
     }
     if (next > arena->capacity) {
@@ -258,34 +258,34 @@ void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) * arena, size_t size, size_t ali
     return arena->base + start;
 }
 
-void *CBASE0_SYM(arena_alloc_zero)(CBASE0_SYM(arena) * arena, size_t size, size_t alignment) {
-    void *ptr = CBASE0_SYM(arena_alloc)(arena, size, alignment);
+void *SUHUSH_SYM(arena_alloc_zero)(SUHUSH_SYM(arena) * arena, size_t size, size_t alignment) {
+    void *ptr = SUHUSH_SYM(arena_alloc)(arena, size, alignment);
     if (ptr != NULL && size > 0U) {
-        CBASE0_SYM(zero)(ptr, size);
+        SUHUSH_SYM(zero)(ptr, size);
     }
     return ptr;
 }
 
-void *CBASE0_SYM(arena_alloc_array)(CBASE0_SYM(arena) * arena, size_t count, size_t elem_size, size_t elem_align) {
+void *SUHUSH_SYM(arena_alloc_array)(SUHUSH_SYM(arena) * arena, size_t count, size_t elem_size, size_t elem_align) {
     size_t total = 0U;
-    if (!CBASE0_SYM(size_mul)(count, elem_size, &total)) {
+    if (!SUHUSH_SYM(size_mul)(count, elem_size, &total)) {
         return NULL;
     }
-    return CBASE0_SYM(arena_alloc_zero)(arena, total, elem_align);
+    return SUHUSH_SYM(arena_alloc_zero)(arena, total, elem_align);
 }
 
-size_t CBASE0_SYM(arena_used)(const CBASE0_SYM(arena) * arena) {
+size_t SUHUSH_SYM(arena_used)(const SUHUSH_SYM(arena) * arena) {
     return (arena != NULL) ? arena->offset : 0U;
 }
 
-size_t CBASE0_SYM(arena_remaining)(const CBASE0_SYM(arena) * arena) {
+size_t SUHUSH_SYM(arena_remaining)(const SUHUSH_SYM(arena) * arena) {
     if (arena == NULL || arena->offset > arena->capacity) {
         return 0U;
     }
     return arena->capacity - arena->offset;
 }
 
-size_t CBASE0_SYM(arena_high_water)(const CBASE0_SYM(arena) * arena) {
+size_t SUHUSH_SYM(arena_high_water)(const SUHUSH_SYM(arena) * arena) {
     return (arena != NULL) ? arena->high_water : 0U;
 }
 
@@ -293,62 +293,62 @@ static bool is_utf8_cont(unsigned char byte) {
     return (byte & 0xC0U) == 0x80U;
 }
 
-static CBASE0_SYM(utf8_decoded) decode_utf8_3byte(const unsigned char *bytes, size_t rem) {
+static SUHUSH_SYM(utf8_decoded) decode_utf8_3byte(const unsigned char *bytes, size_t rem) {
     if (rem < 3U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_TRUNCATED};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_TRUNCATED};
     }
     unsigned char b0 = bytes[0];
     unsigned char b1 = bytes[1];
     unsigned char b2 = bytes[2];
     if (!is_utf8_cont(b1) || !is_utf8_cont(b2)) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_CONT};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_CONT};
     }
     if (b0 == 0xE0U && b1 < 0xA0U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_OVERLONG};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_OVERLONG};
     }
     if (b0 == 0xEDU && b1 >= 0xA0U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_SURROGATE};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_SURROGATE};
     }
     uint32_t cp = ((uint32_t)(b0 & 0x0FU) << 12U) | ((uint32_t)(b1 & 0x3FU) << 6U) | (uint32_t)(b2 & 0x3FU);
-    return (CBASE0_SYM(utf8_decoded)){
+    return (SUHUSH_SYM(utf8_decoded)){
         .codepoint = cp,
         .byte_len = 3U,
-        .status = CBASE0_UTF8_OK,
+        .status = SUHUSH_UTF8_OK,
     };
 }
 
-static CBASE0_SYM(utf8_decoded) decode_utf8_4byte(const unsigned char *bytes, size_t rem) {
+static SUHUSH_SYM(utf8_decoded) decode_utf8_4byte(const unsigned char *bytes, size_t rem) {
     if (rem < 4U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_TRUNCATED};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_TRUNCATED};
     }
     unsigned char b0 = bytes[0];
     unsigned char b1 = bytes[1];
     unsigned char b2 = bytes[2];
     unsigned char b3 = bytes[3];
     if (!is_utf8_cont(b1) || !is_utf8_cont(b2) || !is_utf8_cont(b3)) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_CONT};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_CONT};
     }
     if (b0 == 0xF0U && b1 < 0x90U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_OVERLONG};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_OVERLONG};
     }
     if (b0 == 0xF4U && b1 >= 0x90U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_OUT_OF_RANGE};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_OUT_OF_RANGE};
     }
     uint32_t cp = ((uint32_t)(b0 & 0x07U) << 18U) | ((uint32_t)(b1 & 0x3FU) << 12U) | ((uint32_t)(b2 & 0x3FU) << 6U) |
                   (uint32_t)(b3 & 0x3FU);
-    return (CBASE0_SYM(utf8_decoded)){
+    return (SUHUSH_SYM(utf8_decoded)){
         .codepoint = cp,
         .byte_len = 4U,
-        .status = CBASE0_UTF8_OK,
+        .status = SUHUSH_UTF8_OK,
     };
 }
 
-CBASE0_SYM(utf8_decoded) CBASE0_SYM(utf8_decode)(const char *data, size_t len, size_t offset) {
+SUHUSH_SYM(utf8_decoded) SUHUSH_SYM(utf8_decode)(const char *data, size_t len, size_t offset) {
     if (offset >= len) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_EOF};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_EOF};
     }
     if (data == NULL) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_LEAD};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_LEAD};
     }
 
     const unsigned char *bytes = (const unsigned char *)data + offset;
@@ -356,31 +356,31 @@ CBASE0_SYM(utf8_decoded) CBASE0_SYM(utf8_decode)(const char *data, size_t len, s
     unsigned char b0 = bytes[0];
 
     if (b0 <= 0x7FU) {
-        return (CBASE0_SYM(utf8_decoded)){
+        return (SUHUSH_SYM(utf8_decoded)){
             .codepoint = (uint32_t)b0,
             .byte_len = 1U,
-            .status = CBASE0_UTF8_OK,
+            .status = SUHUSH_UTF8_OK,
         };
     }
     if (b0 == 0xC0U || b0 == 0xC1U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_OVERLONG};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_OVERLONG};
     }
     if (b0 < 0xC2U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_LEAD};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_LEAD};
     }
     if (b0 <= 0xDFU) {
         if (rem < 2U) {
-            return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_TRUNCATED};
+            return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_TRUNCATED};
         }
         unsigned char b1 = bytes[1];
         if (!is_utf8_cont(b1)) {
-            return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_CONT};
+            return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_CONT};
         }
         uint32_t cp = ((uint32_t)(b0 & 0x1FU) << 6U) | (uint32_t)(b1 & 0x3FU);
-        return (CBASE0_SYM(utf8_decoded)){
+        return (SUHUSH_SYM(utf8_decoded)){
             .codepoint = cp,
             .byte_len = 2U,
-            .status = CBASE0_UTF8_OK,
+            .status = SUHUSH_UTF8_OK,
         };
     }
     if (b0 <= 0xEFU) {
@@ -390,22 +390,22 @@ CBASE0_SYM(utf8_decoded) CBASE0_SYM(utf8_decode)(const char *data, size_t len, s
         return decode_utf8_4byte(bytes, rem);
     }
     if (b0 <= 0xF7U) {
-        return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_OUT_OF_RANGE};
+        return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_OUT_OF_RANGE};
     }
-    return (CBASE0_SYM(utf8_decoded)){.status = CBASE0_UTF8_INVALID_LEAD};
+    return (SUHUSH_SYM(utf8_decoded)){.status = SUHUSH_UTF8_INVALID_LEAD};
 }
 
-CBASE0_SYM(utf8_status) CBASE0_SYM(utf8_validate_ex)(const char *data, size_t len, size_t *out_offset) {
+SUHUSH_SYM(utf8_status) SUHUSH_SYM(utf8_validate_ex)(const char *data, size_t len, size_t *out_offset) {
     if (len > 0U && data == NULL) {
         if (out_offset != NULL) {
             *out_offset = 0U;
         }
-        return CBASE0_UTF8_INVALID_LEAD;
+        return SUHUSH_UTF8_INVALID_LEAD;
     }
     size_t offset = 0U;
     while (offset < len) {
-        CBASE0_SYM(utf8_decoded) dec = CBASE0_SYM(utf8_decode)(data, len, offset);
-        if (dec.status != CBASE0_UTF8_OK) {
+        SUHUSH_SYM(utf8_decoded) dec = SUHUSH_SYM(utf8_decode)(data, len, offset);
+        if (dec.status != SUHUSH_UTF8_OK) {
             if (out_offset != NULL) {
                 *out_offset = offset;
             }
@@ -416,14 +416,14 @@ CBASE0_SYM(utf8_status) CBASE0_SYM(utf8_validate_ex)(const char *data, size_t le
     if (out_offset != NULL) {
         *out_offset = offset;
     }
-    return CBASE0_UTF8_OK;
+    return SUHUSH_UTF8_OK;
 }
 
-bool CBASE0_SYM(utf8_validate)(const char *data, size_t len) {
-    return CBASE0_SYM(utf8_validate_ex)(data, len, NULL) == CBASE0_UTF8_OK;
+bool SUHUSH_SYM(utf8_validate)(const char *data, size_t len) {
+    return SUHUSH_SYM(utf8_validate_ex)(data, len, NULL) == SUHUSH_UTF8_OK;
 }
 
-bool CBASE0_SYM(utf8_count)(const char *data, size_t len, size_t *out_count) {
+bool SUHUSH_SYM(utf8_count)(const char *data, size_t len, size_t *out_count) {
     if (out_count == NULL) {
         return false;
     }
@@ -433,8 +433,8 @@ bool CBASE0_SYM(utf8_count)(const char *data, size_t len, size_t *out_count) {
     size_t offset = 0U;
     size_t count = 0U;
     while (offset < len) {
-        CBASE0_SYM(utf8_decoded) dec = CBASE0_SYM(utf8_decode)(data, len, offset);
-        if (dec.status != CBASE0_UTF8_OK) {
+        SUHUSH_SYM(utf8_decoded) dec = SUHUSH_SYM(utf8_decode)(data, len, offset);
+        if (dec.status != SUHUSH_UTF8_OK) {
             return false;
         }
         offset += (size_t)dec.byte_len;

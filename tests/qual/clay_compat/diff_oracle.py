@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Differential comparator for layout0 vs Clay 0.14 golden TSV bounding boxes.
+"""Differential comparator for gishur vs Clay 0.14 golden TSV bounding boxes.
 
 Separates Clay-compatible cases (clay_compat=1, must match within --tol, default
 0.0 for bit-exact or e.g. 0.01 for subpixel tolerance) from intentional
@@ -56,7 +56,7 @@ def load_tsv(path: Path) -> Dict[Tuple[str, str], BoxRow]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Diff candidate layout TSV against Clay golden TSV.")
     parser.add_argument("golden", type=Path, help="Reference golden.tsv emitted by clay_oracle")
-    parser.add_argument("candidate", type=Path, help="Candidate TSV emitted by layout0")
+    parser.add_argument("candidate", type=Path, help="Candidate TSV emitted by gishur")
     parser.add_argument(
         "--tol",
         type=float,
@@ -72,7 +72,7 @@ def main() -> int:
         "--divergent-expected",
         type=Path,
         default=None,
-        help="Optional TSV of analytical layout0 target boxes for clay_compat=0 witness cases",
+        help="Optional TSV of analytical gishur target boxes for clay_compat=0 witness cases",
     )
     args = parser.parse_args()
 

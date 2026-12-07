@@ -3,10 +3,10 @@
 #endif
 
 #ifdef __FAST_MATH__
-#error "layout0 requires IEEE-754 floating-point arithmetic; disable -ffast-math"
+#error "gishur requires IEEE-754 floating-point arithmetic; disable -ffast-math"
 #endif
 
-#include "src/layout0_private.h"
+#include "src/gishur_private.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -20,16 +20,16 @@ static bool tracks_f64_is_finite(double v) {
     return (v - v) == 0.0;
 }
 
-static float track_weight_of(const lyt0_track_spec *spec) {
+static float track_weight_of(const gishur_track_spec *spec) {
     return (spec->weight > 0.0f) ? spec->weight : 1.0f;
 }
 
-static bool validate_track_specs(const lyt0_track_spec *tracks, uint32_t track_count) {
+static bool validate_track_specs(const gishur_track_spec *tracks, uint32_t track_count) {
     if (track_count > 0U && tracks == NULL) {
         return false;
     }
     for (uint32_t i = 0U; i < track_count; i++) {
-        const lyt0_track_spec *t = &tracks[i];
+        const gishur_track_spec *t = &tracks[i];
         if (!tracks_f32_is_finite(t->min_size) || !tracks_f32_is_finite(t->preferred_size) ||
             !tracks_f32_is_finite(t->max_size) || !tracks_f32_is_finite(t->weight)) {
             return false;
@@ -41,23 +41,23 @@ static bool validate_track_specs(const lyt0_track_spec *tracks, uint32_t track_c
     return true;
 }
 
-lyt0_status lyt0_tracks_solve_weighted(const lyt0_track_spec *tracks, uint32_t track_count, float available_size,
-                                       float gap, float *out_sizes) {
+gishur_status gishur_tracks_solve_weighted(const gishur_track_spec *tracks, uint32_t track_count, float available_size,
+                                           float gap, float *out_sizes) {
     if (!validate_track_specs(tracks, track_count) || (track_count > 0U && out_sizes == NULL)) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     if (!tracks_f32_is_finite(available_size) || available_size < 0.0f || !tracks_f32_is_finite(gap) || gap < 0.0f) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     if (track_count == 0U) {
-        return LYT0_OK;
+        return GISHUR_OK;
     }
 
     uint32_t visible_count = 0U;
     for (uint32_t i = 0U; i < track_count; i++) {
-        if ((tracks[i].flags & LYT0_TRACK_VISIBLE) == 0U) {
+        if ((tracks[i].flags & GISHUR_TRACK_VISIBLE) == 0U) {
             out_sizes[i] = 0.0f;
-        } else if (tracks[i].kind == LYT0_TRACK_FIXED) {
+        } else if (tracks[i].kind == GISHUR_TRACK_FIXED) {
             out_sizes[i] = tracks[i].preferred_size;
             visible_count++;
         } else {
@@ -119,10 +119,10 @@ lyt0_status lyt0_tracks_solve_weighted(const lyt0_track_spec *tracks, uint32_t t
             break;
         }
     }
-    return LYT0_OK;
+    return GISHUR_OK;
 }
 
-static bool responsive_fits(const lyt0_track_spec *tracks, const bool *shown, uint32_t count, int32_t avail) {
+static bool responsive_fits(const gishur_track_spec *tracks, const bool *shown, uint32_t count, int32_t avail) {
     int64_t base_total = 0;
     int64_t min_total = 0;
     int64_t absorber_shrink = 0;
@@ -136,10 +136,10 @@ static bool responsive_fits(const lyt0_track_spec *tracks, const bool *shown, ui
         int32_t min_w = (int32_t)tracks[i].min_size;
         base_total += (int64_t)pref;
         min_total += (int64_t)min_w;
-        if ((tracks[i].flags & LYT0_TRACK_ABSORBER) != 0U) {
+        if ((tracks[i].flags & GISHUR_TRACK_ABSORBER) != 0U) {
             absorber_shrink += (int64_t)(pref - min_w);
         }
-        if (tracks[i].priority != LYT0_TRACK_KEEP) {
+        if (tracks[i].priority != GISHUR_TRACK_KEEP) {
             all_keep = false;
         }
     }
@@ -149,8 +149,8 @@ static bool responsive_fits(const lyt0_track_spec *tracks, const bool *shown, ui
     return all_keep && min_total <= (int64_t)avail;
 }
 
-static uint32_t responsive_next_drop(const lyt0_track_spec *tracks, const bool *shown, uint32_t count) {
-    static const lyt0_track_priority order[2] = {LYT0_TRACK_HIDE_EARLY, LYT0_TRACK_NORMAL};
+static uint32_t responsive_next_drop(const gishur_track_spec *tracks, const bool *shown, uint32_t count) {
+    static const gishur_track_priority order[2] = {GISHUR_TRACK_HIDE_EARLY, GISHUR_TRACK_NORMAL};
     for (uint32_t p = 0U; p < 2U; p++) {
         uint32_t best = UINT32_MAX;
         uint32_t best_rank = UINT32_MAX;
@@ -167,7 +167,7 @@ static uint32_t responsive_next_drop(const lyt0_track_spec *tracks, const bool *
     return UINT32_MAX;
 }
 
-static void responsive_shrink_remainder(const lyt0_track_spec *tracks, const bool *shown, uint32_t count,
+static void responsive_shrink_remainder(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
                                         int32_t *widths, int32_t rem) {
     for (uint32_t pass = 0U; pass < 2U && rem > 0; pass++) {
         uint32_t cur_rank = UINT32_MAX;
@@ -199,7 +199,7 @@ static void responsive_shrink_remainder(const lyt0_track_spec *tracks, const boo
     }
 }
 
-static void responsive_shrink_widths(const lyt0_track_spec *tracks, const bool *shown, uint32_t count,
+static void responsive_shrink_widths(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
                                      uint32_t absorber, int32_t base_total, int32_t target, int32_t *widths) {
     int32_t cur_total = base_total;
     for (uint32_t i = 0U; i < count; i++) {
@@ -269,22 +269,23 @@ static void responsive_shrink_widths(const lyt0_track_spec *tracks, const bool *
     }
 }
 
-lyt0_status lyt0_tracks_solve_responsive(const lyt0_track_spec *tracks, uint32_t track_count, int32_t available_width,
-                                         int32_t *out_widths, bool *out_shown, bool *out_needs_hscroll) {
+gishur_status gishur_tracks_solve_responsive(const gishur_track_spec *tracks, uint32_t track_count,
+                                             int32_t available_width, int32_t *out_widths, bool *out_shown,
+                                             bool *out_needs_hscroll) {
     if (!validate_track_specs(tracks, track_count) || out_needs_hscroll == NULL || available_width < 0) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     if (track_count > 0U && (out_widths == NULL || out_shown == NULL)) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     for (uint32_t i = 0U; i < track_count; i++) {
         if (tracks[i].min_size > 1073741824.0f || tracks[i].preferred_size > 1073741824.0f) {
-            return LYT0_ERR_OVERFLOW;
+            return GISHUR_ERR_OVERFLOW;
         }
     }
 
     for (uint32_t i = 0U; i < track_count; i++) {
-        out_shown[i] = (tracks[i].flags & LYT0_TRACK_VISIBLE) != 0U;
+        out_shown[i] = (tracks[i].flags & GISHUR_TRACK_VISIBLE) != 0U;
     }
     while (!responsive_fits(tracks, out_shown, track_count, available_width)) {
         uint32_t drop = responsive_next_drop(tracks, out_shown, track_count);
@@ -304,7 +305,7 @@ lyt0_status lyt0_tracks_solve_responsive(const lyt0_track_spec *tracks, uint32_t
         }
         base_total += (int32_t)tracks[i].preferred_size;
         min_total += (int32_t)tracks[i].min_size;
-        if ((tracks[i].flags & LYT0_TRACK_ABSORBER) != 0U && absorber == UINT32_MAX) {
+        if ((tracks[i].flags & GISHUR_TRACK_ABSORBER) != 0U && absorber == UINT32_MAX) {
             absorber = i;
         }
         last_visible = i;
@@ -328,13 +329,13 @@ lyt0_status lyt0_tracks_solve_responsive(const lyt0_track_spec *tracks, uint32_t
     }
 
     *out_needs_hscroll = min_total > available_width;
-    return LYT0_OK;
+    return GISHUR_OK;
 }
 
-lyt0_status lyt0_tracks_resize_pair(int32_t left_width, int32_t left_min, int32_t right_width, int32_t right_min,
-                                    int32_t requested_left, int32_t *out_left, int32_t *out_right) {
+gishur_status gishur_tracks_resize_pair(int32_t left_width, int32_t left_min, int32_t right_width, int32_t right_min,
+                                        int32_t requested_left, int32_t *out_left, int32_t *out_right) {
     if (out_left == NULL || out_right == NULL || left_width < 0 || left_min < 0 || right_width < 0 || right_min < 0) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     int64_t pair_total = (int64_t)left_width + (int64_t)right_width;
     int64_t lo = (int64_t)left_min;
@@ -350,11 +351,11 @@ lyt0_status lyt0_tracks_resize_pair(int32_t left_width, int32_t left_min, int32_
     }
     int64_t right_next = pair_total - clamped;
     if (clamped > INT32_MAX || right_next < 0 || right_next > INT32_MAX) {
-        return LYT0_ERR_OVERFLOW;
+        return GISHUR_ERR_OVERFLOW;
     }
     *out_left = (int32_t)clamped;
     *out_right = (int32_t)right_next;
-    return LYT0_OK;
+    return GISHUR_OK;
 }
 
 static uint64_t f64_floor_u64(double x, uint64_t cap) {
@@ -378,14 +379,14 @@ static uint64_t f64_ceil_u64(double x, uint64_t cap) {
     return ((double)i < x) ? (i + 1U) : i;
 }
 
-lyt0_status lyt0_sliver_compute_window(const lyt0_sliver_spec *spec, lyt0_sliver_window *out_window) {
+gishur_status gishur_sliver_compute_window(const gishur_sliver_spec *spec, gishur_sliver_window *out_window) {
     if (spec == NULL || out_window == NULL) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     if (!tracks_f64_is_finite(spec->item_extent) || spec->item_extent <= 0.0 ||
         !tracks_f64_is_finite(spec->viewport_origin) || !tracks_f32_is_finite(spec->viewport_extent) ||
         spec->viewport_extent < 0.0f) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
 
     double total_extent = (double)spec->total_items * spec->item_extent;
@@ -405,10 +406,10 @@ lyt0_status lyt0_sliver_compute_window(const lyt0_sliver_spec *spec, lyt0_sliver
     uint64_t last_item = (spec->total_items - last_vis > overscan) ? (last_vis + overscan) : spec->total_items;
     uint64_t span = (last_item > first_item) ? (last_item - first_item) : 0U;
     if (span > (uint64_t)UINT32_MAX) {
-        return LYT0_ERR_OVERFLOW;
+        return GISHUR_ERR_OVERFLOW;
     }
 
-    *out_window = (lyt0_sliver_window){
+    *out_window = (gishur_sliver_window){
         .first_item = first_item,
         .last_item = last_item,
         .visible_count = (uint32_t)span,
@@ -416,50 +417,51 @@ lyt0_status lyt0_sliver_compute_window(const lyt0_sliver_spec *spec, lyt0_sliver
         .clamped_origin = clamped,
         .total_extent = total_extent,
     };
-    return LYT0_OK;
+    return GISHUR_OK;
 }
 
-float lyt0_sliver_item_offset(uint64_t item_index, double item_extent, double clamped_origin) {
+float gishur_sliver_item_offset(uint64_t item_index, double item_extent, double clamped_origin) {
     /* Subtract viewport origin in f64 before narrowing to f32 past 2^24 px. */
     return (float)((double)item_index * item_extent - clamped_origin);
 }
 
-lyt0_status lyt0_sliver_emit_grid(const lyt0_sliver_spec *spec, const float *track_sizes, uint32_t track_count,
-                                  float track_gap, lyt0_sliver_cell *out_cells, uint32_t cell_cap,
-                                  lyt0_sliver_window *out_window, uint32_t *out_cell_count, uint64_t *out_work_units) {
+gishur_status gishur_sliver_emit_grid(const gishur_sliver_spec *spec, const float *track_sizes, uint32_t track_count,
+                                      float track_gap, gishur_sliver_cell *out_cells, uint32_t cell_cap,
+                                      gishur_sliver_window *out_window, uint32_t *out_cell_count,
+                                      uint64_t *out_work_units) {
     if (spec == NULL || out_window == NULL || out_cell_count == NULL || out_work_units == NULL) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     if ((track_count > 0U && track_sizes == NULL) || !tracks_f32_is_finite(track_gap) || track_gap < 0.0f) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
     uint32_t visible_tracks = 0U;
     for (uint32_t c = 0U; c < track_count; c++) {
         if (!tracks_f32_is_finite(track_sizes[c]) || track_sizes[c] < 0.0f) {
-            return LYT0_ERR_INVALID_ARG;
+            return GISHUR_ERR_INVALID_ARG;
         }
         if (track_sizes[c] > 0.0f) {
             visible_tracks++;
         }
     }
 
-    lyt0_sliver_window win = {0};
-    lyt0_status status = lyt0_sliver_compute_window(spec, &win);
-    if (status != LYT0_OK) {
+    gishur_sliver_window win = {0};
+    gishur_status status = gishur_sliver_compute_window(spec, &win);
+    if (status != GISHUR_OK) {
         return status;
     }
     if (visible_tracks > 0U && win.visible_count > cell_cap / visible_tracks) {
-        return LYT0_ERR_NO_CAPACITY;
+        return GISHUR_ERR_NO_CAPACITY;
     }
     if (visible_tracks > 0U && win.visible_count > 0U && out_cells == NULL) {
-        return LYT0_ERR_INVALID_ARG;
+        return GISHUR_ERR_INVALID_ARG;
     }
 
     uint32_t emitted = 0U;
     uint64_t work = (uint64_t)track_count;
     float item_h = (float)spec->item_extent;
     for (uint64_t r = win.first_item; r < win.last_item; r++) {
-        float y_local = lyt0_sliver_item_offset(r, spec->item_extent, win.clamped_origin);
+        float y_local = gishur_sliver_item_offset(r, spec->item_extent, win.clamped_origin);
         float cursor_x = 0.0f;
         uint32_t vis_seen = 0U;
         for (uint32_t c = 0U; c < track_count; c++) {
@@ -470,7 +472,7 @@ lyt0_status lyt0_sliver_emit_grid(const lyt0_sliver_spec *spec, const float *tra
             if (vis_seen > 0U) {
                 cursor_x += track_gap;
             }
-            out_cells[emitted++] = (lyt0_sliver_cell){
+            out_cells[emitted++] = (gishur_sliver_cell){
                 .item_index = r,
                 .track_index = c,
                 .x = cursor_x,
@@ -487,5 +489,5 @@ lyt0_status lyt0_sliver_emit_grid(const lyt0_sliver_spec *spec, const float *tra
     *out_window = win;
     *out_cell_count = emitted;
     *out_work_units = work;
-    return LYT0_OK;
+    return GISHUR_OK;
 }

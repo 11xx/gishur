@@ -75,7 +75,7 @@ typedef struct muz_table_ops {
                           muz_sliver_result *out_res);
 } muz_table_ops;
 
-const muz_table_ops *layout0_dense_table_ops(void);
+const muz_table_ops *gishur_dense_table_ops(void);
 
 #ifdef __cplusplus
 }

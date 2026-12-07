@@ -1,6 +1,6 @@
 {
-  "name": "layout0_standalone",
-  "description": "Standalone freestanding layout0 wasm32 core (L8: zero imports, <= 35.8 KiB Clay non-debug ceiling)",
+  "name": "gishur_standalone",
+  "description": "Standalone freestanding gishur wasm32 core (L8: zero imports, <= 35.8 KiB Clay non-debug ceiling)",
   "max_bytes": 36659,
   "import_mode": "exact",
   "allowed_imports": [],

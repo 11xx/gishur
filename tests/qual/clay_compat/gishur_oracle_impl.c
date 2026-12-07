@@ -2,7 +2,7 @@
 #pragma STDC FP_CONTRACT OFF
 #endif
 #ifdef __FAST_MATH__
-#error "layout0_oracle_impl requires deterministic IEEE-754 math (no -ffast-math)"
+#error "gishur_oracle_impl requires deterministic IEEE-754 math (no -ffast-math)"
 #endif
 
 #include "clay_oracle.h"
@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "layout0.h"
+#include "gishur.h"
 
 enum {
     L0_ORACLE_MAX_NODES = 1024,
@@ -51,12 +51,12 @@ typedef struct text_entry {
 
 struct oracle_backend {
     void *mem_buf;
-    lyt0_ctx *ctx;
-    lyt0_frame frame;
+    gishur_ctx *ctx;
+    gishur_frame frame;
     float viewport_w;
     float viewport_h;
-    lyt0_decl decls[L0_ORACLE_MAX_NODES];
-    lyt0_attach attachments[L0_ORACLE_MAX_ATTACH];
+    gishur_decl decls[L0_ORACLE_MAX_NODES];
+    gishur_attach attachments[L0_ORACLE_MAX_ATTACH];
     const char *node_ids[L0_ORACLE_MAX_NODES];
     const char *pending_anchor_ids[L0_ORACLE_MAX_NODES];
     uint32_t decl_count;
@@ -217,12 +217,13 @@ static bool wrap_by_words(oracle_backend *b, const text_entry *te, float max_wid
     return true;
 }
 
-static lyt0_status oracle_measure_text(void *user_data, lyt0_id node_id, const lyt0_text_spec *text,
-                                       const lyt0_text_constraint *constraint, lyt0_paragraph_result *out_result) {
+static gishur_status oracle_measure_text(void *user_data, gishur_id node_id, const gishur_text_spec *text,
+                                         const gishur_text_constraint *constraint,
+                                         gishur_paragraph_result *out_result) {
     (void)node_id;
     oracle_backend *b = (oracle_backend *)user_data;
     if (text->style_id >= b->text_count || b->para_count >= L0_ORACLE_MAX_PARAS) {
-        return LYT0_ERR_TEXT_MEASURE;
+        return GISHUR_ERR_TEXT_MEASURE;
     }
 
     const text_entry *te = &b->texts[text->style_id];
@@ -246,7 +247,7 @@ static lyt0_status oracle_measure_text(void *user_data, lyt0_id node_id, const l
         min_content_w = widest_word_width(te->utf8, te->len, te->font_size);
     }
     if (!ok) {
-        return LYT0_ERR_TEXT_MEASURE;
+        return GISHUR_ERR_TEXT_MEASURE;
     }
 
     uint32_t para_idx = b->para_count++;
@@ -256,7 +257,7 @@ static lyt0_status oracle_measure_text(void *user_data, lyt0_id node_id, const l
         .line_count = count,
     };
 
-    *out_result = (lyt0_paragraph_result){
+    *out_result = (gishur_paragraph_result){
         .token =
             {
                 .handle = (uint64_t)para_idx + 1U,
@@ -272,62 +273,66 @@ static lyt0_status oracle_measure_text(void *user_data, lyt0_id node_id, const l
         .line_count = count,
         .flags = 0U,
     };
-    return LYT0_OK;
+    return GISHUR_OK;
 }
 
-static lyt0_align map_align_x(oracle_align_x align) {
+static gishur_align map_align_x(oracle_align_x align) {
     switch (align) {
     case ORACLE_ALIGN_X_LEFT:
-        return LYT0_ALIGN_START;
+        return GISHUR_ALIGN_START;
     case ORACLE_ALIGN_X_CENTER:
-        return LYT0_ALIGN_CENTER;
+        return GISHUR_ALIGN_CENTER;
     case ORACLE_ALIGN_X_RIGHT:
-        return LYT0_ALIGN_END;
+        return GISHUR_ALIGN_END;
     }
-    return LYT0_ALIGN_START;
+    return GISHUR_ALIGN_START;
 }
 
-static lyt0_align map_align_y(oracle_align_y align) {
+static gishur_align map_align_y(oracle_align_y align) {
     switch (align) {
     case ORACLE_ALIGN_Y_TOP:
-        return LYT0_ALIGN_START;
+        return GISHUR_ALIGN_START;
     case ORACLE_ALIGN_Y_CENTER:
-        return LYT0_ALIGN_CENTER;
+        return GISHUR_ALIGN_CENTER;
     case ORACLE_ALIGN_Y_BOTTOM:
-        return LYT0_ALIGN_END;
+        return GISHUR_ALIGN_END;
     }
-    return LYT0_ALIGN_START;
+    return GISHUR_ALIGN_START;
 }
 
-static lyt0_anchor_point map_attach_pt(oracle_attach_pt pt) {
-    static const lyt0_anchor_point map[] = {
-        [ORACLE_PT_LEFT_TOP] = LYT0_ANCHOR_LEFT_TOP,           [ORACLE_PT_LEFT_CENTER] = LYT0_ANCHOR_LEFT_CENTER,
-        [ORACLE_PT_LEFT_BOTTOM] = LYT0_ANCHOR_LEFT_BOTTOM,     [ORACLE_PT_CENTER_TOP] = LYT0_ANCHOR_CENTER_TOP,
-        [ORACLE_PT_CENTER_CENTER] = LYT0_ANCHOR_CENTER_CENTER, [ORACLE_PT_CENTER_BOTTOM] = LYT0_ANCHOR_CENTER_BOTTOM,
-        [ORACLE_PT_RIGHT_TOP] = LYT0_ANCHOR_RIGHT_TOP,         [ORACLE_PT_RIGHT_CENTER] = LYT0_ANCHOR_RIGHT_CENTER,
-        [ORACLE_PT_RIGHT_BOTTOM] = LYT0_ANCHOR_RIGHT_BOTTOM,
+static gishur_anchor_point map_attach_pt(oracle_attach_pt pt) {
+    static const gishur_anchor_point map[] = {
+        [ORACLE_PT_LEFT_TOP] = GISHUR_ANCHOR_LEFT_TOP,
+        [ORACLE_PT_LEFT_CENTER] = GISHUR_ANCHOR_LEFT_CENTER,
+        [ORACLE_PT_LEFT_BOTTOM] = GISHUR_ANCHOR_LEFT_BOTTOM,
+        [ORACLE_PT_CENTER_TOP] = GISHUR_ANCHOR_CENTER_TOP,
+        [ORACLE_PT_CENTER_CENTER] = GISHUR_ANCHOR_CENTER_CENTER,
+        [ORACLE_PT_CENTER_BOTTOM] = GISHUR_ANCHOR_CENTER_BOTTOM,
+        [ORACLE_PT_RIGHT_TOP] = GISHUR_ANCHOR_RIGHT_TOP,
+        [ORACLE_PT_RIGHT_CENTER] = GISHUR_ANCHOR_RIGHT_CENTER,
+        [ORACLE_PT_RIGHT_BOTTOM] = GISHUR_ANCHOR_RIGHT_BOTTOM,
     };
     return map[pt];
 }
 
-static lyt0_axis_sizing map_axis_sizing(oracle_axis axis, bool is_x, uint32_t *io_flags) {
+static gishur_axis_sizing map_axis_sizing(oracle_axis axis, bool is_x, uint32_t *io_flags) {
     switch (axis.mode) {
     case ORACLE_SIZE_FIT:
-        return lyt0_size_fit(axis.min_val, axis.max_val);
+        return gishur_size_fit(axis.min_val, axis.max_val);
     case ORACLE_SIZE_WHOLE:
-        *io_flags |= is_x ? LYT0_DECL_MIN_WHOLE_X : LYT0_DECL_MIN_WHOLE_Y;
-        return lyt0_size_fit(axis.min_val, axis.max_val);
+        *io_flags |= is_x ? GISHUR_DECL_MIN_WHOLE_X : GISHUR_DECL_MIN_WHOLE_Y;
+        return gishur_size_fit(axis.min_val, axis.max_val);
     case ORACLE_SIZE_GROW:
-        return lyt0_size_grow(axis.min_val, axis.max_val);
+        return gishur_size_grow(axis.min_val, axis.max_val);
     case ORACLE_SIZE_YIELD:
-        *io_flags |= is_x ? LYT0_DECL_MIN_ZERO_X : LYT0_DECL_MIN_ZERO_Y;
-        return lyt0_size_grow(axis.min_val, axis.max_val);
+        *io_flags |= is_x ? GISHUR_DECL_MIN_ZERO_X : GISHUR_DECL_MIN_ZERO_Y;
+        return gishur_size_grow(axis.min_val, axis.max_val);
     case ORACLE_SIZE_FIXED:
-        return lyt0_size_fixed(axis.value);
+        return gishur_size_fixed(axis.value);
     case ORACLE_SIZE_PERCENT:
-        return lyt0_size_percent(axis.value, axis.min_val, axis.max_val);
+        return gishur_size_percent(axis.value, axis.min_val, axis.max_val);
     }
-    return lyt0_size_fit(0.0f, 0.0f);
+    return gishur_size_fit(0.0f, 0.0f);
 }
 
 oracle_backend *oracle_backend_open(uint32_t max_elements) {
@@ -337,7 +342,7 @@ oracle_backend *oracle_backend_open(uint32_t max_elements) {
         return NULL;
     }
 
-    lyt0_limits lim = {
+    gishur_limits lim = {
         .max_nodes = L0_ORACLE_MAX_NODES,
         .max_attachments = L0_ORACLE_MAX_ATTACH,
         .max_depth = L0_ORACLE_MAX_DEPTH,
@@ -345,7 +350,7 @@ oracle_backend *oracle_backend_open(uint32_t max_elements) {
         .max_text_calls = 1024U,
         .max_cache_entries = 256U,
     };
-    size_t req = lyt0_required_memory(&lim);
+    size_t req = gishur_required_memory(&lim);
     if (req == 0U) {
         free(b);
         return NULL;
@@ -356,13 +361,13 @@ oracle_backend *oracle_backend_open(uint32_t max_elements) {
         return NULL;
     }
 
-    lyt0_mem_desc mem = {
+    gishur_mem_desc mem = {
         .data = b->mem_buf,
         .size = req,
         .alignment = alignof(max_align_t),
-        .kind = LYT0_STORAGE_ALLOCATED,
+        .kind = GISHUR_STORAGE_ALLOCATED,
     };
-    if (lyt0_init(mem, &lim, &b->ctx) != LYT0_OK) {
+    if (gishur_init(mem, &lim, &b->ctx) != GISHUR_OK) {
         free(b->mem_buf);
         free(b);
         return NULL;
@@ -379,8 +384,8 @@ void oracle_backend_close(oracle_backend *backend) {
 }
 
 bool oracle_backend_begin_case(oracle_backend *backend, float viewport_w, float viewport_h) {
-    lyt0_reset(backend->ctx);
-    backend->frame = (lyt0_frame){0};
+    gishur_reset(backend->ctx);
+    backend->frame = (gishur_frame){0};
     backend->viewport_w = viewport_w;
     backend->viewport_h = viewport_h;
     backend->decl_count = 0U;
@@ -398,16 +403,16 @@ bool oracle_backend_begin_case(oracle_backend *backend, float viewport_w, float 
 uint32_t oracle_backend_open_box(oracle_backend *backend, const oracle_op *op) {
     if (backend->decl_count >= L0_ORACLE_MAX_NODES || backend->open_depth >= L0_ORACLE_MAX_DEPTH) {
         backend->failed = true;
-        (void)snprintf(backend->error, sizeof backend->error, "layout0 oracle node/depth capacity exceeded");
+        (void)snprintf(backend->error, sizeof backend->error, "gishur oracle node/depth capacity exceeded");
         return UINT32_MAX;
     }
 
     uint32_t idx = backend->decl_count++;
-    lyt0_node_idx parent = (backend->open_depth > 0U)
-                               ? lyt0_node_idx_make(backend->open_stack[backend->open_depth - 1U])
-                               : lyt0_node_idx_invalid();
-    lyt0_decl d = lyt0_decl_default(lyt0_id_make((uint64_t)idx + 1U), parent);
-    d.axis = (op->dir == ORACLE_DIR_COL) ? LYT0_AXIS_VERTICAL : LYT0_AXIS_HORIZONTAL;
+    gishur_node_idx parent = (backend->open_depth > 0U)
+                                 ? gishur_node_idx_make(backend->open_stack[backend->open_depth - 1U])
+                                 : gishur_node_idx_invalid();
+    gishur_decl d = gishur_decl_default(gishur_id_make((uint64_t)idx + 1U), parent);
+    d.axis = (op->dir == ORACLE_DIR_COL) ? GISHUR_AXIS_VERTICAL : GISHUR_AXIS_HORIZONTAL;
     if (op->dir == ORACLE_DIR_COL) {
         d.main_align = map_align_y(op->align_y);
         d.cross_align = map_align_x(op->align_x);
@@ -417,21 +422,21 @@ uint32_t oracle_backend_open_box(oracle_backend *backend, const oracle_op *op) {
     }
     d.width = map_axis_sizing(op->w, true, &d.flags);
     d.height = map_axis_sizing(op->h, false, &d.flags);
-    d.padding = lyt0_edges_make((float)op->pad_left, (float)op->pad_right, (float)op->pad_top, (float)op->pad_bottom);
+    d.padding = gishur_edges_make((float)op->pad_left, (float)op->pad_right, (float)op->pad_top, (float)op->pad_bottom);
     d.gap = (float)op->gap;
 
     backend->pending_anchor_ids[idx] = NULL;
     if (op->attach_to != ORACLE_ATTACH_NONE) {
         if (backend->attach_count >= L0_ORACLE_MAX_ATTACH) {
             backend->failed = true;
-            (void)snprintf(backend->error, sizeof backend->error, "layout0 oracle attachment capacity exceeded");
+            (void)snprintf(backend->error, sizeof backend->error, "gishur oracle attachment capacity exceeded");
             return UINT32_MAX;
         }
         uint32_t ai = backend->attach_count++;
-        lyt0_attach att = {
-            .kind = LYT0_ATTACH_POPOVER,
+        gishur_attach att = {
+            .kind = GISHUR_ATTACH_POPOVER,
             .flags = 0U,
-            .topology = lyt0_topology_empty(),
+            .topology = gishur_topology_empty(),
             .data.popover =
                 {
                     .offset_x = op->float_x,
@@ -440,33 +445,33 @@ uint32_t oracle_backend_open_box(oracle_backend *backend, const oracle_op *op) {
                     .expand_y = op->expand_h,
                     .element_point = map_attach_pt(op->attach_elem),
                     .target_point = map_attach_pt(op->attach_parent),
-                    .placement_flags = (op->attach_to == ORACLE_ATTACH_ROOT) ? LYT0_POPOVER_ANCHOR_VIEWPORT : 0U,
+                    .placement_flags = (op->attach_to == ORACLE_ATTACH_ROOT) ? GISHUR_POPOVER_ANCHOR_VIEWPORT : 0U,
                 },
         };
         if (op->attach_to == ORACLE_ATTACH_ID) {
             backend->pending_anchor_ids[idx] = op->parent_id;
         }
         backend->attachments[ai] = att;
-        d.attach = lyt0_attach_idx_make(ai);
+        d.attach = gishur_attach_idx_make(ai);
     } else if (op->clip_x || op->clip_y) {
         if (backend->attach_count >= L0_ORACLE_MAX_ATTACH) {
             backend->failed = true;
-            (void)snprintf(backend->error, sizeof backend->error, "layout0 oracle attachment capacity exceeded");
+            (void)snprintf(backend->error, sizeof backend->error, "gishur oracle attachment capacity exceeded");
             return UINT32_MAX;
         }
         uint32_t ai = backend->attach_count++;
-        uint32_t cflags = (op->clip_x ? LYT0_SCROLL_CLIP_X : 0U) | (op->clip_y ? LYT0_SCROLL_CLIP_Y : 0U);
-        backend->attachments[ai] = (lyt0_attach){
-            .kind = LYT0_ATTACH_CLIP_SCROLL,
+        uint32_t cflags = (op->clip_x ? GISHUR_SCROLL_CLIP_X : 0U) | (op->clip_y ? GISHUR_SCROLL_CLIP_Y : 0U);
+        backend->attachments[ai] = (gishur_attach){
+            .kind = GISHUR_ATTACH_CLIP_SCROLL,
             .flags = cflags,
-            .topology = lyt0_topology_empty(),
+            .topology = gishur_topology_empty(),
             .data.scroll =
                 {
                     .scroll_x = -op->clip_off_x,
                     .scroll_y = -op->clip_off_y,
                 },
         };
-        d.attach = lyt0_attach_idx_make(ai);
+        d.attach = gishur_attach_idx_make(ai);
         backend->scroll_slots_used++;
     }
 
@@ -487,27 +492,28 @@ void oracle_backend_close_box(oracle_backend *backend, oracle_size_mode w_mode, 
 void oracle_backend_emit_text(oracle_backend *backend, const oracle_op *op) {
     if (backend->open_depth == 0U || backend->text_count >= L0_ORACLE_MAX_TEXTS) {
         backend->failed = true;
-        (void)snprintf(backend->error, sizeof backend->error, "layout0 oracle text capacity exceeded");
+        (void)snprintf(backend->error, sizeof backend->error, "gishur oracle text capacity exceeded");
         return;
     }
     uint32_t owner = backend->open_stack[backend->open_depth - 1U];
     uint32_t ti = backend->text_count++;
     uint32_t target = owner;
 
-    if ((backend->decls[owner].flags & LYT0_DECL_HAS_TEXT) != 0U) {
+    if ((backend->decls[owner].flags & GISHUR_DECL_HAS_TEXT) != 0U) {
         if (backend->decl_count >= L0_ORACLE_MAX_NODES) {
             backend->failed = true;
-            (void)snprintf(backend->error, sizeof backend->error, "layout0 oracle text node capacity exceeded");
+            (void)snprintf(backend->error, sizeof backend->error, "gishur oracle text node capacity exceeded");
             return;
         }
         target = backend->decl_count++;
-        backend->decls[target] = lyt0_decl_default(lyt0_id_make((uint64_t)target + 1U), lyt0_node_idx_make(owner));
+        backend->decls[target] =
+            gishur_decl_default(gishur_id_make((uint64_t)target + 1U), gishur_node_idx_make(owner));
         backend->node_ids[target] = NULL;
         backend->pending_anchor_ids[target] = NULL;
     }
 
-    backend->decls[target].flags |= LYT0_DECL_HAS_TEXT;
-    backend->decls[target].text = (lyt0_text_spec){
+    backend->decls[target].flags |= GISHUR_DECL_HAS_TEXT;
+    backend->decls[target].text = (gishur_text_spec){
         .utf8 = op->text,
         .len = op->text_len,
         .style_id = ti,
@@ -539,8 +545,8 @@ bool oracle_backend_end_case(oracle_backend *backend) {
         bool found = false;
         for (uint32_t j = 0U; j < backend->decl_count; j++) {
             if (backend->node_ids[j] != NULL && strcmp(backend->node_ids[j], target_id) == 0) {
-                lyt0_attach_idx ai = backend->decls[i].attach;
-                backend->attachments[ai.value].topology.anchor_target = lyt0_node_idx_make(j);
+                gishur_attach_idx ai = backend->decls[i].attach;
+                backend->attachments[ai.value].topology.anchor_target = gishur_node_idx_make(j);
                 found = true;
                 break;
             }
@@ -552,28 +558,28 @@ bool oracle_backend_end_case(oracle_backend *backend) {
         }
     }
 
-    lyt0_solve_config cfg = {
+    gishur_solve_config cfg = {
         .viewport_width = backend->viewport_w,
         .viewport_height = backend->viewport_h,
-        .env_rev = lyt0_rev_make(1U),
-        .mode_flags = LYT0_MODE_CORE | LYT0_MODE_POPOVER,
+        .env_rev = gishur_rev_make(1U),
+        .mode_flags = GISHUR_MODE_CORE | GISHUR_MODE_POPOVER,
         .text_host =
             {
                 .measure = oracle_measure_text,
                 .user_data = backend,
             },
     };
-    lyt0_status status = lyt0_solve_decls(backend->ctx, &cfg, backend->decls, backend->decl_count, backend->attachments,
-                                          backend->attach_count, &backend->frame);
-    if (status != LYT0_OK) {
+    gishur_status status = gishur_solve_decls(backend->ctx, &cfg, backend->decls, backend->decl_count,
+                                              backend->attachments, backend->attach_count, &backend->frame);
+    if (status != GISHUR_OK) {
         backend->failed = true;
-        (void)snprintf(backend->error, sizeof backend->error, "layout0: %s", lyt0_status_name(status));
+        (void)snprintf(backend->error, sizeof backend->error, "gishur: %s", gishur_status_name(status));
         return false;
     }
 
     for (uint32_t ti = 0U; ti < backend->text_count; ti++) {
-        lyt0_paragraph_result pr = {0};
-        if (lyt0_frame_find_paragraph(&backend->frame, lyt0_node_idx_make(backend->texts[ti].node_idx), &pr) &&
+        gishur_paragraph_result pr = {0};
+        if (gishur_frame_find_paragraph(&backend->frame, gishur_node_idx_make(backend->texts[ti].node_idx), &pr) &&
             pr.token.handle > 0U && pr.token.handle <= (uint64_t)backend->para_count) {
             backend->texts[ti].final_para = (uint32_t)(pr.token.handle - 1U);
             backend->texts[ti].resolved = true;
@@ -586,7 +592,7 @@ bool oracle_backend_query_box(const oracle_backend *backend, uint32_t handle, or
     if (handle >= backend->frame.node_count) {
         return false;
     }
-    const lyt0_box *b = &backend->frame.boxes[handle];
+    const gishur_box *b = &backend->frame.boxes[handle];
     *out = (oracle_rect){
         .x = b->x,
         .y = b->y,

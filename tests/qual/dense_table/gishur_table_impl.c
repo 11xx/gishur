@@ -2,7 +2,7 @@
 #pragma STDC FP_CONTRACT OFF
 #endif
 #ifdef __FAST_MATH__
-#error "layout0_table_impl requires deterministic IEEE-754 math (no -ffast-math)"
+#error "gishur_table_impl requires deterministic IEEE-754 math (no -ffast-math)"
 #endif
 
 #include "table_adapter.h"
@@ -11,39 +11,39 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "layout0.h"
+#include "gishur.h"
 
 enum {
     L0_TBL_MAX_COLS = 32,
     L0_TBL_CELL_CAP = 2048,
 };
 
-static lyt0_track_priority map_priority(muz_col_priority prio) {
+static gishur_track_priority map_priority(muz_col_priority prio) {
     switch (prio) {
     case MUZ_PRIO_KEEP:
-        return LYT0_TRACK_KEEP;
+        return GISHUR_TRACK_KEEP;
     case MUZ_PRIO_NORMAL:
-        return LYT0_TRACK_NORMAL;
+        return GISHUR_TRACK_NORMAL;
     case MUZ_PRIO_HIDE_EARLY:
-        return LYT0_TRACK_HIDE_EARLY;
+        return GISHUR_TRACK_HIDE_EARLY;
     }
-    return LYT0_TRACK_NORMAL;
+    return GISHUR_TRACK_NORMAL;
 }
 
-static bool fill_track_specs(const muz_column_spec *cols, uint32_t col_count, lyt0_track_spec *out_specs) {
+static bool fill_track_specs(const muz_column_spec *cols, uint32_t col_count, gishur_track_spec *out_specs) {
     if (col_count > L0_TBL_MAX_COLS) {
         return false;
     }
     for (uint32_t i = 0U; i < col_count; i++) {
         uint32_t flags = 0U;
         if (cols[i].default_visible) {
-            flags |= LYT0_TRACK_VISIBLE;
+            flags |= GISHUR_TRACK_VISIBLE;
         }
         if (cols[i].responsive_absorber) {
-            flags |= LYT0_TRACK_ABSORBER;
+            flags |= GISHUR_TRACK_ABSORBER;
         }
-        out_specs[i] = (lyt0_track_spec){
-            .kind = (cols[i].track_kind == MUZ_TRACK_GROW) ? LYT0_TRACK_GROW : LYT0_TRACK_FIXED,
+        out_specs[i] = (gishur_track_spec){
+            .kind = (cols[i].track_kind == MUZ_TRACK_GROW) ? GISHUR_TRACK_GROW : GISHUR_TRACK_FIXED,
             .priority = map_priority(cols[i].priority),
             .drop_rank = cols[i].drop_rank,
             .min_size = (float)cols[i].min_width,
@@ -58,21 +58,21 @@ static bool fill_track_specs(const muz_column_spec *cols, uint32_t col_count, ly
 
 static bool l0_solve_responsive(const muz_column_spec *cols, uint32_t col_count, int32_t available_width,
                                 int32_t *out_widths, bool *out_shown, bool *out_needs_hscroll) {
-    lyt0_track_spec specs[L0_TBL_MAX_COLS];
+    gishur_track_spec specs[L0_TBL_MAX_COLS];
     if (!fill_track_specs(cols, col_count, specs)) {
         return false;
     }
-    return lyt0_tracks_solve_responsive(specs, col_count, available_width, out_widths, out_shown, out_needs_hscroll) ==
-           LYT0_OK;
+    return gishur_tracks_solve_responsive(specs, col_count, available_width, out_widths, out_shown,
+                                          out_needs_hscroll) == GISHUR_OK;
 }
 
 static bool l0_solve_weighted_tracks(const muz_column_spec *cols, uint32_t col_count, float available_width,
                                      float *out_widths) {
-    lyt0_track_spec specs[L0_TBL_MAX_COLS];
+    gishur_track_spec specs[L0_TBL_MAX_COLS];
     if (!fill_track_specs(cols, col_count, specs)) {
         return false;
     }
-    return lyt0_tracks_solve_weighted(specs, col_count, available_width, 0.0f, out_widths) == LYT0_OK;
+    return gishur_tracks_solve_weighted(specs, col_count, available_width, 0.0f, out_widths) == GISHUR_OK;
 }
 
 static bool l0_layout_sliver(const muz_column_spec *cols, uint32_t col_count, const float *col_widths,
@@ -82,7 +82,7 @@ static bool l0_layout_sliver(const muz_column_spec *cols, uint32_t col_count, co
     if (cell_cap > L0_TBL_CELL_CAP) {
         cell_cap = L0_TBL_CELL_CAP;
     }
-    lyt0_sliver_spec spec = {
+    gishur_sliver_spec spec = {
         .total_items = req->total_rows,
         .item_extent = req->row_height,
         .viewport_origin = req->scroll_y,
@@ -90,12 +90,12 @@ static bool l0_layout_sliver(const muz_column_spec *cols, uint32_t col_count, co
         .overscan = req->overscan,
     };
 
-    lyt0_sliver_cell cells[L0_TBL_CELL_CAP];
-    lyt0_sliver_window win = {0};
+    gishur_sliver_cell cells[L0_TBL_CELL_CAP];
+    gishur_sliver_window win = {0};
     uint32_t emitted = 0U;
     uint64_t work_units = 0U;
-    if (lyt0_sliver_emit_grid(&spec, col_widths, col_count, 0.0f, cells, cell_cap, &win, &emitted, &work_units) !=
-        LYT0_OK) {
+    if (gishur_sliver_emit_grid(&spec, col_widths, col_count, 0.0f, cells, cell_cap, &win, &emitted, &work_units) !=
+        GISHUR_OK) {
         return false;
     }
 
@@ -121,7 +121,7 @@ static bool l0_layout_sliver(const muz_column_spec *cols, uint32_t col_count, co
     return true;
 }
 
-const muz_table_ops *layout0_dense_table_ops(void) {
+const muz_table_ops *gishur_dense_table_ops(void) {
     static const muz_table_ops ops = {
         .solve_responsive = l0_solve_responsive,
         .solve_weighted_tracks = l0_solve_weighted_tracks,

@@ -320,7 +320,7 @@ int main(int argc, char **argv) {
 
     (void)fprintf(tsv_fp,
                   "case\tid\ttag\tz\tx\ty\tw\th\tclip_x\tclip_y\tclip_w\tclip_h\tclipped\tlines\tclay_compat\n");
-    (void)fprintf(json_fp, "{\n  \"oracle\": \"layout0\",\n  \"case_count\": %u,\n  \"cases\": [\n",
+    (void)fprintf(json_fp, "{\n  \"oracle\": \"gishur\",\n  \"case_count\": %u,\n  \"cases\": [\n",
                   (unsigned)ORACLE_CORPUS_CASE_COUNT);
 
     uint32_t total_boxes = 0;

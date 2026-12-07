@@ -123,7 +123,7 @@ def solve_responsive_columns(
 
 
 def solve_weighted_tracks(cols_visual: List[Dict[str, Any]], available_width: float) -> List[float]:
-    """Multi-pass weighted grow/min/max solver for layout0's tracks column budget."""
+    """Multi-pass weighted grow/min/max solver for gishur's tracks column budget."""
     n = len(cols_visual)
     widths = [0.0] * n
     locked = [False] * n

@@ -17,7 +17,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "layout0.h"
+#include "gishur.h"
 #include "table_scenarios.h"
 
 enum {
@@ -82,9 +82,9 @@ static bool verify_neighbor_resizer(const muz_table_ops *ops) {
         int32_t new_left = old_left;
         int32_t new_right = 0;
         if (rc->right_idx >= 0) {
-            if (lyt0_tracks_resize_pair(old_left, muz_columns[rc->left_idx].min_width, widths[rc->right_idx],
-                                        muz_columns[rc->right_idx].min_width, rc->requested_left, &new_left,
-                                        &new_right) != LYT0_OK) {
+            if (gishur_tracks_resize_pair(old_left, muz_columns[rc->left_idx].min_width, widths[rc->right_idx],
+                                          muz_columns[rc->right_idx].min_width, rc->requested_left, &new_left,
+                                          &new_right) != GISHUR_OK) {
                 return false;
             }
         }
@@ -234,7 +234,7 @@ static bool run_scaling_benchmark(const muz_table_ops *ops, uint64_t total_rows,
 
 int main(int argc, char **argv) {
     bool skip_timing_gate = argc > 1 && strcmp(argv[1], "--skip-timing") == 0;
-    const muz_table_ops *ops = layout0_dense_table_ops();
+    const muz_table_ops *ops = gishur_dense_table_ops();
 
     if (!verify_column_policies(ops)) {
         return 1;

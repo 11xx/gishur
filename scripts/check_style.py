@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIRS = ["include", "base", "src", "tests"]
+DIRS = ["include", "suhush", "src", "tests"]
 EXTS = {".c", ".h", ".cpp"}
 BANNER_RE = re.compile(r"(?:----|====|\*\*\*\*|####)")
 FUNC_STATIC_LOCAL_RE = re.compile(r"^\s+static\s+(?!const\b)")
@@ -43,8 +43,8 @@ def check_file(path: Path) -> list[str]:
         stripped = line.strip()
 
         if is_public_header and stripped.startswith("#include"):
-            if "base/" in stripped or "base.h" in stripped:
-                errors.append(f"{rel}:{idx}: public header must not include base/")
+            if "suhush/" in stripped or "suhush.h" in stripped:
+                errors.append(f"{rel}:{idx}: public header must not include suhush/")
 
         is_comment_only = False
         if in_block_comment:
@@ -77,7 +77,7 @@ def check_file(path: Path) -> list[str]:
             if stripped and not stripped.startswith("#ifndef") and not stripped.startswith("#define"):
                 seen_code_or_decl = True
 
-        if rel.parts[0] in ("base", "src"):
+        if rel.parts[0] in ("suhush", "src"):
             if in_func and FUNC_STATIC_LOCAL_RE.match(line):
                 errors.append(f"{rel}:{idx}: writable function-local static variable")
 
@@ -107,7 +107,7 @@ def main() -> int:
         base = ROOT / d
         if base.exists():
             files.extend(sorted(p for p in base.rglob("*") if p.suffix in EXTS))
-    unity = ROOT / "layout0_unity.c"
+    unity = ROOT / "gishur_unity.c"
     if unity.exists():
         files.append(unity)
 
