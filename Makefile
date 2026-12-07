@@ -20,7 +20,7 @@ CPP26_FLAGS := -std=c++26 -Wall -Wextra -Wpedantic -Werror
 INC_FLAGS := -Iinclude -I.
 BASE_DEFINE := -DLYT0_BASE_PREFIX=lyt0_base_
 
-LIB_SRCS := base/base.c src/layout0.c src/layout0_cache.c src/layout0_solve.c
+LIB_SRCS := base/base.c src/layout0.c src/layout0_cache.c src/layout0_solve.c src/layout0_tracks.c
 UNITY_SRC := layout0_unity.c
 
 .PHONY: all check check-style clean \

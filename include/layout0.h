@@ -55,6 +55,18 @@ extern "C" {
 #define LYT0_DECL_HAS_TEXT (UINT32_C(1) << 0)
 #define LYT0_DECL_CLIP (UINT32_C(1) << 1)
 #define LYT0_DECL_RETAINED (UINT32_C(1) << 2)
+#define LYT0_DECL_MIN_WHOLE_X (UINT32_C(1) << 3)
+#define LYT0_DECL_MIN_WHOLE_Y (UINT32_C(1) << 4)
+#define LYT0_DECL_MIN_ZERO_X (UINT32_C(1) << 5)
+#define LYT0_DECL_MIN_ZERO_Y (UINT32_C(1) << 6)
+
+#define LYT0_SCROLL_CLIP_X (UINT32_C(1) << 0)
+#define LYT0_SCROLL_CLIP_Y (UINT32_C(1) << 1)
+
+#define LYT0_POPOVER_ANCHOR_VIEWPORT (UINT32_C(1) << 0)
+
+#define LYT0_TRACK_VISIBLE (UINT32_C(1) << 0)
+#define LYT0_TRACK_ABSORBER (UINT32_C(1) << 1)
 
 #define LYT0_BOX_HAS_ATTACH (UINT32_C(1) << 0)
 #define LYT0_BOX_HAS_TEXT (UINT32_C(1) << 1)
@@ -153,6 +165,29 @@ typedef enum lyt0_attach_kind {
     LYT0_ATTACH_GRID,
     LYT0_ATTACH_SLIVER,
 } lyt0_attach_kind;
+
+typedef enum lyt0_anchor_point {
+    LYT0_ANCHOR_LEFT_TOP = 0,
+    LYT0_ANCHOR_LEFT_CENTER,
+    LYT0_ANCHOR_LEFT_BOTTOM,
+    LYT0_ANCHOR_CENTER_TOP,
+    LYT0_ANCHOR_CENTER_CENTER,
+    LYT0_ANCHOR_CENTER_BOTTOM,
+    LYT0_ANCHOR_RIGHT_TOP,
+    LYT0_ANCHOR_RIGHT_CENTER,
+    LYT0_ANCHOR_RIGHT_BOTTOM,
+} lyt0_anchor_point;
+
+typedef enum lyt0_track_kind {
+    LYT0_TRACK_FIXED = 0,
+    LYT0_TRACK_GROW,
+} lyt0_track_kind;
+
+typedef enum lyt0_track_priority {
+    LYT0_TRACK_KEEP = 0,
+    LYT0_TRACK_NORMAL,
+    LYT0_TRACK_HIDE_EARLY,
+} lyt0_track_priority;
 
 typedef struct lyt0_id {
     uint64_t value;
@@ -266,6 +301,10 @@ typedef struct lyt0_scroll_attach {
 typedef struct lyt0_popover_attach {
     float offset_x;
     float offset_y;
+    float expand_x;
+    float expand_y;
+    lyt0_anchor_point element_point;
+    lyt0_anchor_point target_point;
     uint32_t placement_flags;
 } lyt0_popover_attach;
 
@@ -283,10 +322,51 @@ typedef struct lyt0_grid_attach {
 } lyt0_grid_attach;
 
 typedef struct lyt0_sliver_attach {
-    uint32_t item_count;
-    float item_extent;
-    float viewport_origin;
+    uint64_t item_count;
+    double item_extent;
+    double viewport_origin;
+    uint32_t overscan;
+    uint64_t first_item;
+    uint64_t last_item;
+    double clamped_origin;
 } lyt0_sliver_attach;
+
+typedef struct lyt0_track_spec {
+    lyt0_track_kind kind;
+    lyt0_track_priority priority;
+    uint32_t drop_rank;
+    float min_size;
+    float preferred_size;
+    float max_size;
+    float weight;
+    uint32_t flags;
+} lyt0_track_spec;
+
+typedef struct lyt0_sliver_spec {
+    uint64_t total_items;
+    double item_extent;
+    double viewport_origin;
+    float viewport_extent;
+    uint32_t overscan;
+} lyt0_sliver_spec;
+
+typedef struct lyt0_sliver_window {
+    uint64_t first_item;
+    uint64_t last_item;
+    uint32_t visible_count;
+    uint32_t reserved;
+    double clamped_origin;
+    double total_extent;
+} lyt0_sliver_window;
+
+typedef struct lyt0_sliver_cell {
+    uint64_t item_index;
+    uint32_t track_index;
+    float x;
+    float y;
+    float width;
+    float height;
+} lyt0_sliver_cell;
 
 typedef union lyt0_attach_data {
     lyt0_scroll_attach scroll;
@@ -404,6 +484,21 @@ bool lyt0_frame_find_paragraph(const lyt0_frame *frame, lyt0_node_idx node, lyt0
 
 const char *lyt0_status_name(lyt0_status status);
 const char *lyt0_reason_name(lyt0_reason reason);
+
+/* Stateless weighted track-budget and responsive column policies. */
+lyt0_status lyt0_tracks_solve_weighted(const lyt0_track_spec *tracks, uint32_t track_count, float available_size,
+                                       float gap, float *out_sizes);
+lyt0_status lyt0_tracks_solve_responsive(const lyt0_track_spec *tracks, uint32_t track_count, int32_t available_width,
+                                         int32_t *out_widths, bool *out_shown, bool *out_needs_hscroll);
+lyt0_status lyt0_tracks_resize_pair(int32_t left_width, int32_t left_min, int32_t right_width, int32_t right_min,
+                                    int32_t requested_left, int32_t *out_left, int32_t *out_right);
+
+/* O(visible) virtual viewport window and large-coordinate sliver emission. */
+lyt0_status lyt0_sliver_compute_window(const lyt0_sliver_spec *spec, lyt0_sliver_window *out_window);
+float lyt0_sliver_item_offset(uint64_t item_index, double item_extent, double clamped_origin);
+lyt0_status lyt0_sliver_emit_grid(const lyt0_sliver_spec *spec, const float *track_sizes, uint32_t track_count,
+                                  float track_gap, lyt0_sliver_cell *out_cells, uint32_t cell_cap,
+                                  lyt0_sliver_window *out_window, uint32_t *out_cell_count, uint64_t *out_work_units);
 
 static inline lyt0_id lyt0_id_make(uint64_t value) {
     lyt0_id id;

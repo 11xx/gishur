@@ -741,6 +741,84 @@ static void test_scroll_and_popover_topology(void) {
     free(buf);
 }
 
+static void test_tracks_sliver_and_extended_popovers(void) {
+    void *buf = NULL;
+    lyt0_ctx *ctx = alloc_ctx_with_limits(lyt0_limits_default(), &buf);
+
+    /* Tree-integrated LYT0_ALGO_TRACKS: fixed 100 + weighted grow (3.0 max 250, 1.0) in 500. */
+    lyt0_decl tdecls[4];
+    tdecls[0] = lyt0_decl_default(lyt0_id_make(1U), lyt0_node_idx_invalid());
+    tdecls[0].algo = LYT0_ALGO_TRACKS;
+    tdecls[0].width = lyt0_size_fixed(500.0f);
+    tdecls[0].height = lyt0_size_fixed(40.0f);
+
+    tdecls[1] = lyt0_decl_default(lyt0_id_make(2U), lyt0_node_idx_make(0U));
+    tdecls[1].width = lyt0_size_fixed(100.0f);
+    tdecls[1].height = lyt0_size_fixed(40.0f);
+
+    tdecls[2] = lyt0_decl_default(lyt0_id_make(3U), lyt0_node_idx_make(0U));
+    tdecls[2].width = lyt0_size_grow_weighted(50.0f, 250.0f, 3.0f);
+    tdecls[2].height = lyt0_size_fixed(40.0f);
+
+    tdecls[3] = lyt0_decl_default(lyt0_id_make(4U), lyt0_node_idx_make(0U));
+    tdecls[3].width = lyt0_size_grow_weighted(50.0f, 0.0f, 1.0f);
+    tdecls[3].height = lyt0_size_fixed(40.0f);
+
+    lyt0_solve_config tcfg = make_config(600.0f, 200.0f, lyt0_rev_make(1U), NULL);
+    tcfg.mode_flags = LYT0_MODE_CORE | LYT0_MODE_TRACKS | LYT0_MODE_SLIVER;
+    lyt0_frame frame = {0};
+    CHECK(lyt0_solve_decls(ctx, &tcfg, tdecls, 4U, NULL, 0U, &frame) == LYT0_OK);
+    /* Remaining 400 split 3:1 -> 300 > 250 saturates track 2 at 250; track 3 receives 150. */
+    CHECK_NEAR(frame.boxes[1].width, 100.0f);
+    CHECK_NEAR(frame.boxes[2].width, 250.0f);
+    CHECK_NEAR(frame.boxes[3].width, 150.0f);
+    CHECK(frame.reasons[2].x == LYT0_REASON_CLAMP_MAX);
+
+    /* Tree-integrated LYT0_ALGO_SLIVER past 2^24 px preserves exact local offset. */
+    lyt0_attach sv_att = {
+        .kind = LYT0_ATTACH_SLIVER,
+        .topology = lyt0_topology_empty(),
+        .data.sliver =
+            {
+                .item_count = 1000000ULL,
+                .item_extent = 23.0,
+                .viewport_origin = 22998900.25,
+                .overscan = 4U,
+            },
+    };
+    lyt0_decl sdecls[2];
+    sdecls[0] = lyt0_decl_default(lyt0_id_make(10U), lyt0_node_idx_invalid());
+    sdecls[0].algo = LYT0_ALGO_SLIVER;
+    sdecls[0].axis = LYT0_AXIS_VERTICAL;
+    sdecls[0].width = lyt0_size_fixed(400.0f);
+    sdecls[0].height = lyt0_size_fixed(230.0f);
+    sdecls[0].attach = lyt0_attach_idx_make(0U);
+
+    sdecls[1] = lyt0_decl_default(lyt0_id_make(11U), lyt0_node_idx_make(0U));
+    sdecls[1].width = lyt0_size_fixed(400.0f);
+    sdecls[1].height = lyt0_size_fixed(23.0f);
+
+    CHECK(lyt0_solve_decls(ctx, &tcfg, sdecls, 2U, &sv_att, 1U, &frame) == LYT0_OK);
+    uint64_t first = frame.attachments[0].data.sliver.first_item;
+    double expected_y = (double)first * 23.0 - frame.attachments[0].data.sliver.clamped_origin;
+    CHECK_NEAR(frame.boxes[1].y, (float)expected_y);
+
+    /* Stateless API boundary checks preserve out-params on failure. */
+    lyt0_sliver_window untouched_win = {.visible_count = 77U};
+    lyt0_sliver_spec bad_spec = {.total_items = 10U, .item_extent = 0.0, .viewport_extent = 100.0f};
+    CHECK(lyt0_sliver_compute_window(&bad_spec, &untouched_win) == LYT0_ERR_INVALID_ARG);
+    CHECK(untouched_win.visible_count == 77U);
+
+    int32_t out_l = 11;
+    int32_t out_r = 22;
+    CHECK(lyt0_tracks_resize_pair(-1, 10, 100, 10, 50, &out_l, &out_r) == LYT0_ERR_INVALID_ARG);
+    CHECK(out_l == 11 && out_r == 22);
+    CHECK(lyt0_tracks_resize_pair(200, 50, 200, 50, 380, &out_l, &out_r) == LYT0_OK);
+    CHECK(out_l == 350 && out_r == 50);
+
+    free(buf);
+}
+
 static void test_names_and_reset(void) {
     CHECK(lyt0_status_name(LYT0_OK)[0] == 'o');
     CHECK(lyt0_status_name((lyt0_status)999)[0] == 'u');
@@ -772,6 +850,7 @@ int main(void) {
     test_cache_collision_key_equality();
     test_atomic_publication_and_limits();
     test_scroll_and_popover_topology();
+    test_tracks_sliver_and_extended_popovers();
     test_names_and_reset();
     printf("test_core: all checks passed\n");
     return 0;

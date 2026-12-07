@@ -135,6 +135,31 @@ int main() {
     const lyt0_frame committed = lyt0_committed_frame(ctx);
     check(committed.sequence == 1U && committed.node_count == 3U, __LINE__);
 
+    /* Verify C++26 interoperability of tracks and sliver APIs. */
+    std::array<lyt0_track_spec, 2> tracks{};
+    tracks[0].kind = LYT0_TRACK_FIXED;
+    tracks[0].preferred_size = 100.0f;
+    tracks[0].flags = LYT0_TRACK_VISIBLE;
+    tracks[1].kind = LYT0_TRACK_GROW;
+    tracks[1].min_size = 80.0f;
+    tracks[1].max_size = 400.0f;
+    tracks[1].weight = 2.0f;
+    tracks[1].flags = LYT0_TRACK_VISIBLE;
+    std::array<float, 2> track_widths{};
+    check(lyt0_tracks_solve_weighted(tracks.data(), 2U, 300.0f, 0.0f, track_widths.data()) == LYT0_OK, __LINE__);
+    check_near(track_widths[0], 100.0f, __LINE__);
+    check_near(track_widths[1], 200.0f, __LINE__);
+
+    lyt0_sliver_spec sspec{};
+    sspec.total_items = 1000000ULL;
+    sspec.item_extent = 23.0;
+    sspec.viewport_origin = 22998900.25;
+    sspec.viewport_extent = 1080.0f;
+    sspec.overscan = 8U;
+    lyt0_sliver_window swin{};
+    check(lyt0_sliver_compute_window(&sspec, &swin) == LYT0_OK, __LINE__);
+    check(swin.visible_count == 56U, __LINE__);
+
     std::printf("test_cpp26: all checks passed\n");
     return 0;
 }

@@ -90,6 +90,26 @@ static bool node_is_popover(const solve_state *st, uint32_t idx) {
     return st->attachments[ai.value].kind == LYT0_ATTACH_POPOVER;
 }
 
+static bool node_clips_axis(const solve_state *st, uint32_t idx, bool is_x) {
+    lyt0_attach_idx ai = st->decls[idx].attach;
+    if (!lyt0_attach_idx_is_valid(ai) || ai.value >= st->attach_count) {
+        return false;
+    }
+    const lyt0_attach *att = &st->attachments[ai.value];
+    if (att->kind != LYT0_ATTACH_CLIP_SCROLL) {
+        return false;
+    }
+    uint32_t mask = att->flags & (LYT0_SCROLL_CLIP_X | LYT0_SCROLL_CLIP_Y);
+    if (mask == 0U) {
+        return true;
+    }
+    return (mask & (is_x ? LYT0_SCROLL_CLIP_X : LYT0_SCROLL_CLIP_Y)) != 0U;
+}
+
+static bool algo_is_supported(lyt0_algo algo) {
+    return algo == LYT0_ALGO_CORE || algo == LYT0_ALGO_TRACKS || algo == LYT0_ALGO_SLIVER || algo == LYT0_ALGO_POPOVER;
+}
+
 static uint32_t algo_to_mode_flag(lyt0_algo algo) {
     switch (algo) {
     case LYT0_ALGO_CORE:
@@ -136,7 +156,7 @@ static lyt0_status validate_inputs(const solve_state *st) {
     for (uint32_t i = 0U; i < st->decl_count; i++) {
         const lyt0_decl *d = &st->decls[i];
         uint32_t req_flag = algo_to_mode_flag(d->algo);
-        if (req_flag == 0U || (st->config->mode_flags & req_flag) == 0U || d->algo != LYT0_ALGO_CORE) {
+        if (req_flag == 0U || (st->config->mode_flags & req_flag) == 0U || !algo_is_supported(d->algo)) {
             return LYT0_ERR_INVALID_ARG;
         }
         if (!validate_sizing(&d->width) || !validate_sizing(&d->height)) {
@@ -168,11 +188,19 @@ static bool valid_opt_node(lyt0_node_idx idx, uint32_t decl_count) {
 
 static lyt0_status validate_attachments(const solve_state *st) {
     for (uint32_t i = 0U; i < st->attach_count; i++) {
-        const lyt0_topology *t = &st->attachments[i].topology;
+        const lyt0_attach *att = &st->attachments[i];
+        const lyt0_topology *t = &att->topology;
         if (!valid_opt_node(t->coord_space, st->decl_count) || !valid_opt_node(t->clip_parent, st->decl_count) ||
             !valid_opt_node(t->anchor_target, st->decl_count) || !valid_opt_node(t->sticky_region, st->decl_count) ||
             !valid_opt_node(t->collision_boundary, st->decl_count)) {
             return LYT0_ERR_INVALID_TREE;
+        }
+        if (att->kind == LYT0_ATTACH_POPOVER) {
+            const lyt0_popover_attach *pa = &att->data.popover;
+            if (!f_is_finite(pa->offset_x) || !f_is_finite(pa->offset_y) || !f_is_finite(pa->expand_x) ||
+                !f_is_finite(pa->expand_y)) {
+                return LYT0_ERR_INVALID_ARG;
+            }
         }
     }
 
@@ -319,6 +347,44 @@ static lyt0_status measure_node_text(solve_state *st, uint32_t node_idx, float m
     return LYT0_OK;
 }
 
+static void finalize_axis_intrinsic(const solve_state *st, uint32_t u, bool is_x, float content_fit, float content_min,
+                                    float pad, uint8_t base_fit_reason, float *out_size, float *out_min,
+                                    uint8_t *out_reason) {
+    const lyt0_decl *d = &st->decls[u];
+    const lyt0_axis_sizing *s = axis_sizing_of(d, is_x);
+    bool clips = node_clips_axis(st, u, is_x);
+    uint8_t dummy_reason = 0U;
+
+    switch (s->kind) {
+    case LYT0_SIZE_FIXED:
+        *out_size = clamp_with_reason(s->value, s, (uint8_t)LYT0_REASON_FIXED, out_reason);
+        *out_min = *out_size;
+        break;
+    case LYT0_SIZE_FIT:
+    case LYT0_SIZE_GROW:
+        *out_size = clamp_with_reason(content_fit + pad, s, base_fit_reason, out_reason);
+        if (clips) {
+            *out_min = (s->min > 0.0f) ? s->min : 0.0f;
+        } else {
+            *out_min = clamp_with_reason(content_min + pad, s, base_fit_reason, &dummy_reason);
+        }
+        break;
+    case LYT0_SIZE_PERCENT:
+        *out_size = (s->min > 0.0f) ? s->min : 0.0f;
+        *out_min = *out_size;
+        *out_reason = (uint8_t)LYT0_REASON_PERCENT;
+        break;
+    }
+
+    uint32_t whole_flag = is_x ? LYT0_DECL_MIN_WHOLE_X : LYT0_DECL_MIN_WHOLE_Y;
+    uint32_t zero_flag = is_x ? LYT0_DECL_MIN_ZERO_X : LYT0_DECL_MIN_ZERO_Y;
+    if ((d->flags & whole_flag) != 0U) {
+        *out_min = *out_size;
+    } else if ((d->flags & zero_flag) != 0U) {
+        *out_min = 0.0f;
+    }
+}
+
 static lyt0_status pass_intrinsic_width(solve_state *st) {
     lyt0_scratch *sc = &st->ctx->scratch;
     for (uint32_t pos = st->decl_count; pos-- > 0U;) {
@@ -375,27 +441,8 @@ static lyt0_status pass_intrinsic_width(solve_state *st) {
         float content_min = f_max(child_min, text_min);
         uint8_t base_fit_reason =
             (uint8_t)((has_text && text_fit >= child_fit) ? LYT0_REASON_FIT_TEXT : LYT0_REASON_FIT_CONTENT);
-        uint8_t dummy_reason = 0U;
-
-        switch (d->width.kind) {
-        case LYT0_SIZE_FIXED:
-            sc->width[u] = clamp_with_reason(d->width.value, &d->width, (uint8_t)LYT0_REASON_FIXED, &sc->reason_x[u]);
-            sc->min_width[u] = sc->width[u];
-            break;
-        case LYT0_SIZE_FIT:
-            sc->width[u] = clamp_with_reason(content_fit + pad_x, &d->width, base_fit_reason, &sc->reason_x[u]);
-            sc->min_width[u] = clamp_with_reason(content_min + pad_x, &d->width, base_fit_reason, &dummy_reason);
-            break;
-        case LYT0_SIZE_GROW:
-            sc->width[u] = clamp_with_reason(content_fit + pad_x, &d->width, base_fit_reason, &sc->reason_x[u]);
-            sc->min_width[u] = clamp_with_reason(content_min + pad_x, &d->width, base_fit_reason, &dummy_reason);
-            break;
-        case LYT0_SIZE_PERCENT:
-            sc->width[u] = (d->width.min > 0.0f) ? d->width.min : 0.0f;
-            sc->min_width[u] = sc->width[u];
-            sc->reason_x[u] = (uint8_t)LYT0_REASON_PERCENT;
-            break;
-        }
+        finalize_axis_intrinsic(st, u, true, content_fit, content_min, pad_x, base_fit_reason, &sc->width[u],
+                                &sc->min_width[u], &sc->reason_x[u]);
     }
     return LYT0_OK;
 }
@@ -712,6 +759,90 @@ static lyt0_status proportional_shrink(solve_state *st, dist_view *view, uint32_
     return LYT0_OK;
 }
 
+static lyt0_status distribute_tracks_main_axis(solve_state *st, uint32_t parent_idx, dist_view *view, uint32_t count,
+                                               float avail) {
+    lyt0_scratch *sc = &st->ctx->scratch;
+    uint32_t active = 0U;
+    for (uint32_t i = 0U; i < count; i++) {
+        uint32_t c = sc->work_children[i];
+        const lyt0_axis_sizing *s = axis_sizing_of(&st->decls[c], view->is_x);
+        bool is_grow = (s->kind == LYT0_SIZE_GROW);
+        sc->work_active[i] = is_grow ? (uint8_t)1U : (uint8_t)0U;
+        if (is_grow) {
+            active++;
+        }
+    }
+
+    for (uint32_t iter = 0U; iter <= count && active > 0U; iter++) {
+        if (!eval_tick(st)) {
+            return LYT0_ERR_BUDGET_EXCEEDED;
+        }
+        float locked_sum = 0.0f;
+        float total_weight = 0.0f;
+        for (uint32_t i = 0U; i < count; i++) {
+            uint32_t c = sc->work_children[i];
+            if (sc->work_active[i] == 0U) {
+                locked_sum += view->sizes[c];
+            } else {
+                const lyt0_axis_sizing *s = axis_sizing_of(&st->decls[c], view->is_x);
+                total_weight += (s->weight > 0.0f) ? s->weight : 1.0f;
+            }
+        }
+        float rem = avail - locked_sum;
+        if (rem <= 0.0f || total_weight <= 0.0f) {
+            for (uint32_t i = 0U; i < count; i++) {
+                if (sc->work_active[i] != 0U) {
+                    uint32_t c = sc->work_children[i];
+                    view->sizes[c] = view->min_sizes[c];
+                    view->reasons[c] = (uint8_t)LYT0_REASON_CLAMP_MIN;
+                    sc->work_active[i] = 0U;
+                }
+            }
+            break;
+        }
+
+        bool saturated = false;
+        for (uint32_t i = 0U; i < count; i++) {
+            if (sc->work_active[i] == 0U) {
+                continue;
+            }
+            uint32_t c = sc->work_children[i];
+            const lyt0_axis_sizing *s = axis_sizing_of(&st->decls[c], view->is_x);
+            float w = (s->weight > 0.0f) ? s->weight : 1.0f;
+            float share = rem * (w / total_weight);
+            float lo = view->min_sizes[c];
+            if (share < lo) {
+                view->sizes[c] = lo;
+                view->reasons[c] = (uint8_t)LYT0_REASON_CLAMP_MIN;
+                sc->work_active[i] = 0U;
+                active--;
+                saturated = true;
+            } else if (s->max > 0.0f && share > effective_max(s)) {
+                view->sizes[c] = effective_max(s);
+                view->reasons[c] = (uint8_t)LYT0_REASON_CLAMP_MAX;
+                sc->work_active[i] = 0U;
+                active--;
+                saturated = true;
+            } else {
+                view->sizes[c] = share;
+                view->reasons[c] = (uint8_t)LYT0_REASON_GROW_PROPORTIONAL;
+            }
+        }
+        if (!saturated) {
+            break;
+        }
+    }
+
+    float final_sum = 0.0f;
+    for (uint32_t i = 0U; i < count; i++) {
+        final_sum += view->sizes[sc->work_children[i]];
+    }
+    if (final_sum > avail + LYT0_EPS) {
+        sc->box_flags[parent_idx] |= view->is_x ? LYT0_BOX_OVERFLOW_X : LYT0_BOX_OVERFLOW_Y;
+    }
+    return LYT0_OK;
+}
+
 static lyt0_status distribute_main_axis(solve_state *st, uint32_t parent_idx, dist_view *view) {
     lyt0_scratch *sc = &st->ctx->scratch;
     const lyt0_decl *p = &st->decls[parent_idx];
@@ -736,6 +867,9 @@ static lyt0_status distribute_main_axis(solve_state *st, uint32_t parent_idx, di
             view->sizes[c] = clamp_with_reason(avail * s->value, s, (uint8_t)LYT0_REASON_PERCENT, &view->reasons[c]);
         }
         sum += view->sizes[c];
+    }
+    if (p->algo == LYT0_ALGO_TRACKS) {
+        return distribute_tracks_main_axis(st, parent_idx, view, count, avail);
     }
 
     float remaining = avail - sum;
@@ -778,7 +912,9 @@ static void resolve_cross_axis(solve_state *st, uint32_t parent_idx, dist_view *
         if (s->kind == LYT0_SIZE_PERCENT) {
             view->sizes[c] = clamp_with_reason(inner * s->value, s, (uint8_t)LYT0_REASON_PERCENT, &view->reasons[c]);
         } else if (s->kind == LYT0_SIZE_GROW) {
-            view->sizes[c] = clamp_with_reason(inner, s, grow_reason, &view->reasons[c]);
+            float target = f_max(inner, view->min_sizes[c]);
+            uint8_t base_r = (target > inner + LYT0_EPS) ? (uint8_t)LYT0_REASON_CLAMP_MIN : grow_reason;
+            view->sizes[c] = clamp_with_reason(target, s, base_r, &view->reasons[c]);
         } else if (s->kind == LYT0_SIZE_FIT) {
             if (p->cross_align == LYT0_ALIGN_STRETCH) {
                 view->sizes[c] = clamp_with_reason(inner, s, (uint8_t)LYT0_REASON_STRETCH, &view->reasons[c]);
@@ -906,28 +1042,8 @@ static lyt0_status pass_intrinsic_height(solve_state *st) {
         float content_min = f_max(child_min, text_h);
         uint8_t base_fit_reason =
             (uint8_t)((has_text && text_h >= child_fit) ? LYT0_REASON_FIT_TEXT : LYT0_REASON_FIT_CONTENT);
-        uint8_t dummy_reason = 0U;
-
-        switch (d->height.kind) {
-        case LYT0_SIZE_FIXED:
-            sc->height[u] =
-                clamp_with_reason(d->height.value, &d->height, (uint8_t)LYT0_REASON_FIXED, &sc->reason_y[u]);
-            sc->min_height[u] = sc->height[u];
-            break;
-        case LYT0_SIZE_FIT:
-            sc->height[u] = clamp_with_reason(content_fit + pad_y, &d->height, base_fit_reason, &sc->reason_y[u]);
-            sc->min_height[u] = clamp_with_reason(content_min + pad_y, &d->height, base_fit_reason, &dummy_reason);
-            break;
-        case LYT0_SIZE_GROW:
-            sc->height[u] = clamp_with_reason(content_fit + pad_y, &d->height, base_fit_reason, &sc->reason_y[u]);
-            sc->min_height[u] = clamp_with_reason(content_min + pad_y, &d->height, base_fit_reason, &dummy_reason);
-            break;
-        case LYT0_SIZE_PERCENT:
-            sc->height[u] = (d->height.min > 0.0f) ? d->height.min : 0.0f;
-            sc->min_height[u] = sc->height[u];
-            sc->reason_y[u] = (uint8_t)LYT0_REASON_PERCENT;
-            break;
-        }
+        finalize_axis_intrinsic(st, u, false, content_fit, content_min, pad_y, base_fit_reason, &sc->height[u],
+                                &sc->min_height[u], &sc->reason_y[u]);
     }
     return LYT0_OK;
 }
@@ -977,11 +1093,46 @@ static void position_container_children(solve_state *st, uint32_t u) {
     float scroll_y = 0.0f;
     if (lyt0_attach_idx_is_valid(d->attach) && st->dst->attachments[d->attach.value].kind == LYT0_ATTACH_CLIP_SCROLL) {
         lyt0_scroll_attach *sa = &st->dst->attachments[d->attach.value].data.scroll;
-        scroll_x = sa->scroll_x;
-        scroll_y = sa->scroll_y;
+        scroll_x = node_clips_axis(st, u, true) ? sa->scroll_x : 0.0f;
+        scroll_y = node_clips_axis(st, u, false) ? sa->scroll_y : 0.0f;
         sa->content_width = (d->axis == LYT0_AXIS_HORIZONTAL) ? total_main : max_cross;
         sa->content_height = (d->axis == LYT0_AXIS_VERTICAL) ? total_main : max_cross;
         sc->box_flags[u] |= LYT0_BOX_CLIPPED;
+    }
+
+    if (d->algo == LYT0_ALGO_SLIVER && lyt0_attach_idx_is_valid(d->attach) &&
+        st->dst->attachments[d->attach.value].kind == LYT0_ATTACH_SLIVER) {
+        lyt0_sliver_attach *sv = &st->dst->attachments[d->attach.value].data.sliver;
+        lyt0_sliver_spec sspec = {
+            .total_items = sv->item_count,
+            .item_extent = sv->item_extent,
+            .viewport_origin = sv->viewport_origin,
+            .viewport_extent = (d->axis == LYT0_AXIS_HORIZONTAL) ? inner_w : inner_h,
+            .overscan = sv->overscan,
+        };
+        lyt0_sliver_window win = {0};
+        if (lyt0_sliver_compute_window(&sspec, &win) == LYT0_OK) {
+            sv->first_item = win.first_item;
+            sv->last_item = win.last_item;
+            sv->clamped_origin = win.clamped_origin;
+            sc->box_flags[u] |= LYT0_BOX_CLIPPED;
+            uint64_t ord = 0U;
+            for (uint32_t c = sc->first_child[u]; c != LYT0_INVALID_NODE_VALUE; c = sc->next_sibling[c]) {
+                if (node_is_popover(st, c)) {
+                    continue;
+                }
+                float off = lyt0_sliver_item_offset(win.first_item + ord, sv->item_extent, win.clamped_origin);
+                if (d->axis == LYT0_AXIS_HORIZONTAL) {
+                    sc->pos_x[c] = inner_x + off;
+                    sc->pos_y[c] = inner_y + align_offset(d->cross_align, inner_h, sc->height[c]);
+                } else {
+                    sc->pos_x[c] = inner_x + align_offset(d->cross_align, inner_w, sc->width[c]);
+                    sc->pos_y[c] = inner_y + off;
+                }
+                ord++;
+            }
+            return;
+        }
     }
 
     float main_extent = (d->axis == LYT0_AXIS_HORIZONTAL) ? inner_w : inner_h;
@@ -1000,6 +1151,93 @@ static void position_container_children(solve_state *st, uint32_t u) {
             cursor += sc->height[c] + d->gap;
         }
     }
+}
+
+static float anchor_factor_x(lyt0_anchor_point pt) {
+    switch (pt) {
+    case LYT0_ANCHOR_CENTER_TOP:
+    case LYT0_ANCHOR_CENTER_CENTER:
+    case LYT0_ANCHOR_CENTER_BOTTOM:
+        return 0.5f;
+    case LYT0_ANCHOR_RIGHT_TOP:
+    case LYT0_ANCHOR_RIGHT_CENTER:
+    case LYT0_ANCHOR_RIGHT_BOTTOM:
+        return 1.0f;
+    case LYT0_ANCHOR_LEFT_TOP:
+    case LYT0_ANCHOR_LEFT_CENTER:
+    case LYT0_ANCHOR_LEFT_BOTTOM:
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+static float anchor_factor_y(lyt0_anchor_point pt) {
+    switch (pt) {
+    case LYT0_ANCHOR_LEFT_CENTER:
+    case LYT0_ANCHOR_CENTER_CENTER:
+    case LYT0_ANCHOR_RIGHT_CENTER:
+        return 0.5f;
+    case LYT0_ANCHOR_LEFT_BOTTOM:
+    case LYT0_ANCHOR_CENTER_BOTTOM:
+    case LYT0_ANCHOR_RIGHT_BOTTOM:
+        return 1.0f;
+    case LYT0_ANCHOR_LEFT_TOP:
+    case LYT0_ANCHOR_CENTER_TOP:
+    case LYT0_ANCHOR_RIGHT_TOP:
+        return 0.0f;
+    }
+    return 0.0f;
+}
+
+static bool try_position_popover(solve_state *st, uint32_t u) {
+    lyt0_scratch *sc = &st->ctx->scratch;
+    const lyt0_attach *att = &st->dst->attachments[st->decls[u].attach.value];
+    const lyt0_popover_attach *pa = &att->data.popover;
+
+    float anchor_x = 0.0f;
+    float anchor_y = 0.0f;
+    float anchor_w = st->config->viewport_width;
+    float anchor_h = st->config->viewport_height;
+
+    if ((pa->placement_flags & LYT0_POPOVER_ANCHOR_VIEWPORT) == 0U) {
+        lyt0_node_idx anchor = att->topology.anchor_target;
+        if (!lyt0_node_idx_is_valid(anchor)) {
+            anchor = st->decls[u].parent;
+        }
+        if (lyt0_node_idx_is_valid(anchor)) {
+            if (sc->visited[anchor.value] == 0U) {
+                return false;
+            }
+            anchor_x = sc->pos_x[anchor.value];
+            anchor_y = sc->pos_y[anchor.value];
+            anchor_w = sc->width[anchor.value];
+            anchor_h = sc->height[anchor.value];
+        }
+    }
+
+    float orig_w = sc->width[u];
+    float orig_h = sc->height[u];
+    float px = anchor_x + anchor_w * anchor_factor_x(pa->target_point) - orig_w * anchor_factor_x(pa->element_point) +
+               pa->offset_x - pa->expand_x;
+    float py = anchor_y + anchor_h * anchor_factor_y(pa->target_point) - orig_h * anchor_factor_y(pa->element_point) +
+               pa->offset_y - pa->expand_y;
+    sc->width[u] = f_max(0.0f, orig_w + 2.0f * pa->expand_x);
+    sc->height[u] = f_max(0.0f, orig_h + 2.0f * pa->expand_y);
+
+    lyt0_node_idx bound = att->topology.collision_boundary;
+    if (lyt0_node_idx_is_valid(bound) && sc->visited[bound.value] != 0U) {
+        float min_x = sc->pos_x[bound.value];
+        float min_y = sc->pos_y[bound.value];
+        float max_x = f_max(min_x, min_x + sc->width[bound.value] - sc->width[u]);
+        float max_y = f_max(min_y, min_y + sc->height[bound.value] - sc->height[u]);
+        px = f_min(f_max(px, min_x), max_x);
+        py = f_min(f_max(py, min_y), max_y);
+    }
+    sc->pos_x[u] = px;
+    sc->pos_y[u] = py;
+    sc->visited[u] = 1U;
+    position_container_children(st, u);
+    return true;
 }
 
 static lyt0_status resolve_popovers(solve_state *st) {
@@ -1037,34 +1275,10 @@ static lyt0_status resolve_popovers(solve_state *st) {
                 progressed = true;
                 continue;
             }
-            const lyt0_attach *att = &st->dst->attachments[st->decls[u].attach.value];
-            lyt0_node_idx anchor = att->topology.anchor_target;
-            if (!lyt0_node_idx_is_valid(anchor)) {
-                anchor = st->decls[u].parent;
+            if (try_position_popover(st, u)) {
+                pending--;
+                progressed = true;
             }
-            if (lyt0_node_idx_is_valid(anchor) && sc->visited[anchor.value] == 0U) {
-                continue;
-            }
-            float base_x = lyt0_node_idx_is_valid(anchor) ? sc->pos_x[anchor.value] : 0.0f;
-            float base_y = lyt0_node_idx_is_valid(anchor) ? sc->pos_y[anchor.value] : 0.0f;
-            float px = base_x + att->data.popover.offset_x;
-            float py = base_y + att->data.popover.offset_y;
-
-            lyt0_node_idx bound = att->topology.collision_boundary;
-            if (lyt0_node_idx_is_valid(bound) && sc->visited[bound.value] != 0U) {
-                float min_x = sc->pos_x[bound.value];
-                float min_y = sc->pos_y[bound.value];
-                float max_x = f_max(min_x, min_x + sc->width[bound.value] - sc->width[u]);
-                float max_y = f_max(min_y, min_y + sc->height[bound.value] - sc->height[u]);
-                px = f_min(f_max(px, min_x), max_x);
-                py = f_min(f_max(py, min_y), max_y);
-            }
-            sc->pos_x[u] = px;
-            sc->pos_y[u] = py;
-            sc->visited[u] = 1U;
-            position_container_children(st, u);
-            pending--;
-            progressed = true;
         }
         if (!progressed) {
             return LYT0_ERR_CYCLE;
