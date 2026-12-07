@@ -1,10 +1,22 @@
+CC ?= cc
+AR ?= ar
+NM ?= nm
 CC_GCC ?= gcc
 CC_CLANG ?= clang
 CXX_GXX ?= g++
 CXX_CLANGXX ?= clang++
 PYTHON ?= python3
+PKG_CONFIG ?= pkg-config
 
 BUILD_DIR := build
+VERSION := $(shell cat VERSION)
+
+PREFIX ?= $(HOME)/.local
+LIBDIR ?= $(PREFIX)/lib
+INCLUDEDIR ?= $(PREFIX)/include
+PKGCONFIGDIR ?= $(LIBDIR)/pkgconfig
+
+IS_CLANG := $(findstring clang,$(shell $(CC) --version 2>/dev/null | head -n 1))
 
 C11_COMMON_FLAGS := -std=c11 -ffp-contract=off \
 	-Wall -Wextra -Wpedantic -Wshadow -Wconversion \
@@ -19,18 +31,48 @@ CPP26_FLAGS := -std=c++26 -Wall -Wextra -Wpedantic -Werror
 
 INC_FLAGS := -Iinclude -I.
 BASE_DEFINE := -DGISHUR_BASE_PREFIX=gishur_base_
+LIB_CFLAGS := $(strip $(CFLAGS) $(C11_COMMON_FLAGS) $(if $(IS_CLANG),-Wcomma) -O2 $(INC_FLAGS) $(BASE_DEFINE))
 
 LIB_SRCS := suhush/suhush.c src/gishur.c src/gishur_cache.c src/gishur_solve.c src/gishur_tracks.c
+LIB_HEADERS := include/gishur.h src/gishur_private.h \
+	suhush/suhush.h suhush/arena.h suhush/checked.h suhush/mem.h suhush/prefix.h suhush/utf8.h
+LIB_OBJ_DIR := $(BUILD_DIR)/obj
+LIB_OBJS := $(patsubst %.c,$(LIB_OBJ_DIR)/%.o,$(LIB_SRCS))
 UNITY_SRC := gishur_unity.c
 
-.PHONY: all check check-style clean \
+.PHONY: FORCE all lib install check check-style check-install clean \
 	test-c11-gcc test-c11-clang test-cpp26-gxx test-cpp26-clangxx \
 	test-asan test-wasm32 test-unity test-qual
 
-all: check
+all: $(BUILD_DIR)/libgishur.a $(BUILD_DIR)/gishur.pc
+
+lib: all
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
+
+$(LIB_OBJ_DIR)/%.o: %.c $(LIB_HEADERS)
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/libgishur.a: $(LIB_OBJS) | $(BUILD_DIR)
+	rm -f $@
+	$(AR) rcs $@ $^
+
+# Install paths may change between build and install invocations.
+PC_LIBDIR = $(patsubst $(PREFIX)/%,$${prefix}/%,$(LIBDIR))
+PC_INCLUDEDIR = $(patsubst $(PREFIX)/%,$${prefix}/%,$(INCLUDEDIR))
+$(BUILD_DIR)/gishur.pc: gishur.pc.in VERSION FORCE | $(BUILD_DIR)
+	sed -e 's|@PREFIX@|$(PREFIX)|g' \
+	    -e 's|@LIBDIR@|$(PC_LIBDIR)|g' \
+	    -e 's|@INCLUDEDIR@|$(PC_INCLUDEDIR)|g' \
+	    -e 's|@VERSION@|$(VERSION)|g' "$<" > "$@"
+
+install: $(BUILD_DIR)/libgishur.a $(BUILD_DIR)/gishur.pc
+	install -d "$(DESTDIR)$(INCLUDEDIR)" "$(DESTDIR)$(LIBDIR)" "$(DESTDIR)$(PKGCONFIGDIR)"
+	install -m 644 include/gishur.h "$(DESTDIR)$(INCLUDEDIR)/gishur.h"
+	install -m 644 $(BUILD_DIR)/libgishur.a "$(DESTDIR)$(LIBDIR)/libgishur.a"
+	install -m 644 $(BUILD_DIR)/gishur.pc "$(DESTDIR)$(PKGCONFIGDIR)/gishur.pc"
 
 test-c11-gcc: | $(BUILD_DIR)
 	$(CC_GCC) $(C11_GCC_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
@@ -189,8 +231,75 @@ check-style:
 		echo "NOTE: clang-format not found; skipped formatter dry-run"; \
 	fi
 
-check: check-style test-c11-gcc test-c11-clang test-unity test-cpp26-gxx test-cpp26-clangxx test-asan test-wasm32 test-qual
+check-install: $(BUILD_DIR)/libgishur.a | $(BUILD_DIR)
+	NM="$(NM)" $(PYTHON) scripts/check_symbols.py $(BUILD_DIR)/libgishur.a
+	@set -e; \
+	rm -rf "$(BUILD_DIR)/stage-destdir" "$(BUILD_DIR)/stage-install" "$(BUILD_DIR)/stage-check"; \
+	mkdir -p "$(BUILD_DIR)/stage-check"; \
+	$(MAKE) --no-print-directory \
+		PREFIX="/gishur-destdir" \
+		LIBDIR="/gishur-destdir/lib64" \
+		INCLUDEDIR="/gishur-destdir/headers" \
+		PKGCONFIGDIR="/gishur-destdir/lib64/pkgconfig" \
+		DESTDIR="$(CURDIR)/$(BUILD_DIR)/stage-destdir" \
+		install; \
+	test -f "$(BUILD_DIR)/stage-destdir/gishur-destdir/headers/gishur.h"; \
+	test -f "$(BUILD_DIR)/stage-destdir/gishur-destdir/lib64/libgishur.a"; \
+	test -f "$(BUILD_DIR)/stage-destdir/gishur-destdir/lib64/pkgconfig/gishur.pc"; \
+	destdir_pcdir="$(CURDIR)/$(BUILD_DIR)/stage-destdir/gishur-destdir/lib64/pkgconfig"; \
+	test "$$(PKG_CONFIG_PATH="$$destdir_pcdir" $(PKG_CONFIG) --variable=prefix gishur)" = "/gishur-destdir"; \
+	test "$$(PKG_CONFIG_PATH="$$destdir_pcdir" $(PKG_CONFIG) --variable=libdir gishur)" = "/gishur-destdir/lib64"; \
+	test "$$(PKG_CONFIG_PATH="$$destdir_pcdir" $(PKG_CONFIG) --variable=includedir gishur)" = "/gishur-destdir/headers"; \
+	rm -rf "$(BUILD_DIR)/stage-destdir"; \
+	stage_prefix="$(CURDIR)/$(BUILD_DIR)/stage-install"; \
+	stage_pcdir="$$stage_prefix/lib/pkgconfig"; \
+	$(MAKE) --no-print-directory \
+		DESTDIR="" \
+		PREFIX="$$stage_prefix" \
+		LIBDIR="$$stage_prefix/lib" \
+		INCLUDEDIR="$$stage_prefix/include" \
+		PKGCONFIGDIR="$$stage_pcdir" \
+		install; \
+	test -f "$$stage_prefix/include/gishur.h"; \
+	test -f "$$stage_prefix/lib/libgishur.a"; \
+	test -f "$$stage_pcdir/gishur.pc"; \
+	if find "$$stage_prefix" -name '*suhush*' | grep -q .; then \
+		echo "FAIL: private suhush files installed under $$stage_prefix" >&2; \
+		exit 1; \
+	fi; \
+	if [ "$$(find "$$stage_prefix/include" -type f | sort)" != "$$stage_prefix/include/gishur.h" ]; then \
+		echo "FAIL: unexpected headers installed under $$stage_prefix/include" >&2; \
+		exit 1; \
+	fi; \
+	if grep -q -- '-Werror' "$$stage_pcdir/gishur.pc"; then \
+		echo "FAIL: gishur.pc must not contain -Werror" >&2; \
+		exit 1; \
+	fi; \
+	test "$$(PKG_CONFIG_PATH="$$stage_pcdir" $(PKG_CONFIG) --modversion gishur)" = "$(VERSION)"; \
+	test "$$(PKG_CONFIG_PATH="$$stage_pcdir" $(PKG_CONFIG) --variable=prefix gishur)" = "$$stage_prefix"; \
+	test "$$(PKG_CONFIG_PATH="$$stage_pcdir" $(PKG_CONFIG) --variable=libdir gishur)" = "$$stage_prefix/lib"; \
+	test "$$(PKG_CONFIG_PATH="$$stage_pcdir" $(PKG_CONFIG) --variable=includedir gishur)" = "$$stage_prefix/include"; \
+	pc_flags="$$(PKG_CONFIG_PATH="$$stage_pcdir" $(PKG_CONFIG) --static --cflags --libs gishur)"; \
+	case " $$pc_flags " in *-Werror*) \
+		echo "FAIL: pkg-config flags contain -Werror: $$pc_flags" >&2; \
+		exit 1;; \
+	esac; \
+	$(CC) -std=c11 -Wall -Wextra -Wpedantic -Werror tests/test_install_c11.c $$pc_flags \
+		-o "$(BUILD_DIR)/stage-check/consumer_c11"; \
+	"$(BUILD_DIR)/stage-check/consumer_c11"; \
+	$(CXX_GXX) -std=c++26 -Wall -Wextra -Wpedantic -Werror tests/test_install_cpp26.cpp $$pc_flags \
+		-o "$(BUILD_DIR)/stage-check/consumer_cpp26_gxx"; \
+	"$(BUILD_DIR)/stage-check/consumer_cpp26_gxx"; \
+	$(CXX_CLANGXX) -std=c++26 -Wall -Wextra -Wpedantic -Werror tests/test_install_cpp26.cpp $$pc_flags \
+		-o "$(BUILD_DIR)/stage-check/consumer_cpp26_clangxx"; \
+	"$(BUILD_DIR)/stage-check/consumer_cpp26_clangxx"; \
+	$(MAKE) --no-print-directory PREFIX="$(PREFIX)" LIBDIR="$(LIBDIR)" INCLUDEDIR="$(INCLUDEDIR)" $(BUILD_DIR)/gishur.pc; \
+	echo "OK: check-install passed ($$pc_flags)"
+
+check: check-style test-c11-gcc test-c11-clang test-unity test-cpp26-gxx test-cpp26-clangxx test-asan test-wasm32 test-qual check-install
 	@echo "ALL CHECKS PASSED"
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+FORCE:

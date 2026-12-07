@@ -1,0 +1,10 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=@LIBDIR@
+includedir=@INCLUDEDIR@
+
+Name: gishur
+Description: Freestanding deterministic C11 UI layout engine
+Version: @VERSION@
+Libs: -L${libdir} -lgishur
+Cflags: -I${includedir}

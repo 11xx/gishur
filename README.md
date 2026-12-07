@@ -19,9 +19,16 @@
 - `suhush/` — privately integrated freestanding C11 foundation (checked arithmetic, bump arena with savepoints, strict RFC 3629 UTF-8 decoder/validator, freestanding memory and storage-backing helpers).
 - `src/` — modular C11 engine sources (`gishur.c`, `gishur_cache.c`, `gishur_solve.c`, `gishur_tracks.c`, `gishur_private.h`).
 - `gishur_unity.c` — optional single-translation-unit entry point.
-- `tests/` — unit tests for `suhush/`, core layout solver, C++26 polyglot interop, bare `wasm32` zero-import verification, and qualification suites under `tests/qual/` (`wasm_budget/`, `clay_compat/`, `dense_table/`).
+- `VERSION`, `gishur.pc.in` — library version and `pkg-config` template.
+- `tests/` — unit tests for `suhush/`, core layout solver, C++26 polyglot interop, bare `wasm32` zero-import verification, installed-package consumers, and qualification suites under `tests/qual/` (`wasm_budget/`, `clay_compat/`, `dense_table/`).
 
 ## Building and Testing
+
+Build the static archive (`build/libgishur.a`) and `pkg-config` file (`build/gishur.pc`):
+
+```sh
+make
+```
 
 Run the full verification matrix:
 
@@ -33,9 +40,28 @@ Individual targets:
 
 - `make test-c11-gcc` — GCC C11 (`-O0` and `-O2`)
 - `make test-c11-clang` — Clang C11 (`-O0` and `-O2`)
+- `make test-unity` — single-translation-unit build under GCC and Clang
 - `make test-cpp26-gxx` — `g++ -std=c++26` consumer test
 - `make test-cpp26-clangxx` — `clang++ -std=c++26` consumer test
 - `make test-asan` — AddressSanitizer + UndefinedBehaviorSanitizer
 - `make test-wasm32` — bare `wasm32` freestanding build, zero-import check, and byte-budget gate
 - `make test-qual` — WASM budget probes, 19-case Clay 0.14 differential oracle, and 100k/1M-row dense table benchmark
+- `make check-install` — staged install, `gishur.pc` hygiene, symbol-prefix check, and standalone C11/C++26 `pkg-config` consumer builds
 - `make check-style` — lexical style gates (and `clang-format` when available)
+
+## Installing and pkg-config
+
+Install `gishur.h`, `libgishur.a`, and `gishur.pc` (no private `suhush/` headers are installed):
+
+```sh
+make install                     # defaults to PREFIX=$HOME/.local
+make install PREFIX=/usr/local   # or override LIBDIR, INCLUDEDIR, PKGCONFIGDIR, DESTDIR
+```
+
+Compile and link downstream C11 or C++26 consumers via `pkg-config`:
+
+```sh
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+cc -std=c11 app.c $(pkg-config --static --cflags --libs gishur) -o app
+c++ -std=c++26 app.cpp $(pkg-config --static --cflags --libs gishur) -o app
+```
