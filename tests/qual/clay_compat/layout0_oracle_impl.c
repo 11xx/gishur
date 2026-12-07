@@ -239,8 +239,8 @@ static lyt0_status oracle_measure_text(void *user_data, lyt0_id node_id, const l
         min_content_w = full_w;
     } else if (te->wrap == ORACLE_WRAP_NEWLINES || constraint->max_width <= 0.0f) {
         ok = wrap_by_newlines(b, te, line_h, &max_line_w);
-        min_content_w = (te->wrap == ORACLE_WRAP_WORDS) ? widest_word_width(te->utf8, te->len, te->font_size)
-                                                        : max_line_w;
+        min_content_w =
+            (te->wrap == ORACLE_WRAP_WORDS) ? widest_word_width(te->utf8, te->len, te->font_size) : max_line_w;
     } else {
         ok = wrap_by_words(b, te, constraint->max_width, line_h, &max_line_w);
         min_content_w = widest_word_width(te->utf8, te->len, te->font_size);
@@ -301,14 +301,10 @@ static lyt0_align map_align_y(oracle_align_y align) {
 
 static lyt0_anchor_point map_attach_pt(oracle_attach_pt pt) {
     static const lyt0_anchor_point map[] = {
-        [ORACLE_PT_LEFT_TOP] = LYT0_ANCHOR_LEFT_TOP,
-        [ORACLE_PT_LEFT_CENTER] = LYT0_ANCHOR_LEFT_CENTER,
-        [ORACLE_PT_LEFT_BOTTOM] = LYT0_ANCHOR_LEFT_BOTTOM,
-        [ORACLE_PT_CENTER_TOP] = LYT0_ANCHOR_CENTER_TOP,
-        [ORACLE_PT_CENTER_CENTER] = LYT0_ANCHOR_CENTER_CENTER,
-        [ORACLE_PT_CENTER_BOTTOM] = LYT0_ANCHOR_CENTER_BOTTOM,
-        [ORACLE_PT_RIGHT_TOP] = LYT0_ANCHOR_RIGHT_TOP,
-        [ORACLE_PT_RIGHT_CENTER] = LYT0_ANCHOR_RIGHT_CENTER,
+        [ORACLE_PT_LEFT_TOP] = LYT0_ANCHOR_LEFT_TOP,           [ORACLE_PT_LEFT_CENTER] = LYT0_ANCHOR_LEFT_CENTER,
+        [ORACLE_PT_LEFT_BOTTOM] = LYT0_ANCHOR_LEFT_BOTTOM,     [ORACLE_PT_CENTER_TOP] = LYT0_ANCHOR_CENTER_TOP,
+        [ORACLE_PT_CENTER_CENTER] = LYT0_ANCHOR_CENTER_CENTER, [ORACLE_PT_CENTER_BOTTOM] = LYT0_ANCHOR_CENTER_BOTTOM,
+        [ORACLE_PT_RIGHT_TOP] = LYT0_ANCHOR_RIGHT_TOP,         [ORACLE_PT_RIGHT_CENTER] = LYT0_ANCHOR_RIGHT_CENTER,
         [ORACLE_PT_RIGHT_BOTTOM] = LYT0_ANCHOR_RIGHT_BOTTOM,
     };
     return map[pt];
@@ -407,9 +403,9 @@ uint32_t oracle_backend_open_box(oracle_backend *backend, const oracle_op *op) {
     }
 
     uint32_t idx = backend->decl_count++;
-    lyt0_node_idx parent =
-        (backend->open_depth > 0U) ? lyt0_node_idx_make(backend->open_stack[backend->open_depth - 1U])
-                                   : lyt0_node_idx_invalid();
+    lyt0_node_idx parent = (backend->open_depth > 0U)
+                               ? lyt0_node_idx_make(backend->open_stack[backend->open_depth - 1U])
+                               : lyt0_node_idx_invalid();
     lyt0_decl d = lyt0_decl_default(lyt0_id_make((uint64_t)idx + 1U), parent);
     d.axis = (op->dir == ORACLE_DIR_COL) ? LYT0_AXIS_VERTICAL : LYT0_AXIS_HORIZONTAL;
     if (op->dir == ORACLE_DIR_COL) {
@@ -421,8 +417,7 @@ uint32_t oracle_backend_open_box(oracle_backend *backend, const oracle_op *op) {
     }
     d.width = map_axis_sizing(op->w, true, &d.flags);
     d.height = map_axis_sizing(op->h, false, &d.flags);
-    d.padding =
-        lyt0_edges_make((float)op->pad_left, (float)op->pad_right, (float)op->pad_top, (float)op->pad_bottom);
+    d.padding = lyt0_edges_make((float)op->pad_left, (float)op->pad_right, (float)op->pad_top, (float)op->pad_bottom);
     d.gap = (float)op->gap;
 
     backend->pending_anchor_ids[idx] = NULL;

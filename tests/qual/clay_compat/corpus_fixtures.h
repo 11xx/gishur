@@ -5101,8 +5101,8 @@ static const oracle_case oracle_corpus_cases[] = {
         .category = "nested_scroll",
         .clay_compat = false,
         .divergence_reason = "clay_0.14_hardcoded_10_scroll_limit: unmodified Clay 0.14 drops scroll o"
-            "ffsets on clip containers #11 and #12 (scrollContainerDatas capacity is "
-            "hardcoded to 10); layout0 must honor all 12 scroll offsets.",
+                             "ffsets on clip containers #11 and #12 (scrollContainerDatas capacity is "
+                             "hardcoded to 10); layout0 must honor all 12 scroll offsets.",
         .viewport_w = 640.0f,
         .viewport_h = 620.0f,
         .ops = oracle_case_ops_9,
