@@ -95,25 +95,12 @@ struct lyt0_ctx {
 
 void lyt0_internal_cache_init(struct lyt0_cache *cache, lyt0_cache_entry *entries, uint32_t capacity);
 void lyt0_internal_cache_clear(struct lyt0_cache *cache);
-bool lyt0_internal_cache_lookup(
-    struct lyt0_cache *cache,
-    const lyt0_cache_key *key,
-    lyt0_paragraph_result *out_result
-);
-void lyt0_internal_cache_store(
-    struct lyt0_cache *cache,
-    const lyt0_cache_key *key,
-    const lyt0_paragraph_result *result
-);
+bool lyt0_internal_cache_lookup(struct lyt0_cache *cache, const lyt0_cache_key *key, lyt0_paragraph_result *out_result);
+void lyt0_internal_cache_store(struct lyt0_cache *cache, const lyt0_cache_key *key,
+                               const lyt0_paragraph_result *result);
 
-lyt0_status lyt0_internal_solve_tree(
-    lyt0_ctx *ctx,
-    const lyt0_solve_config *config,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count,
-    lyt0_output_slot *dst_slot
-);
+lyt0_status lyt0_internal_solve_tree(lyt0_ctx *ctx, const lyt0_solve_config *config, const lyt0_decl *decls,
+                                     uint32_t decl_count, const lyt0_attach *attachments, uint32_t attach_count,
+                                     lyt0_output_slot *dst_slot);
 
 #endif

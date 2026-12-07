@@ -184,11 +184,7 @@ static void test_utf8_valid(void) {
     CHECK(count == 5U);
 
     uint32_t expected[5] = {
-        UINT32_C(0x0041),
-        UINT32_C(0x00E9),
-        UINT32_C(0x4E2D),
-        UINT32_C(0x6587),
-        UINT32_C(0x1F680),
+        UINT32_C(0x0041), UINT32_C(0x00E9), UINT32_C(0x4E2D), UINT32_C(0x6587), UINT32_C(0x1F680),
     };
     size_t off = 0U;
     for (size_t i = 0U; i < 5U; i++) {

@@ -258,14 +258,8 @@ static lyt0_status build_topology(solve_state *st) {
     return LYT0_OK;
 }
 
-static lyt0_status measure_node_text(
-    solve_state *st,
-    uint32_t node_idx,
-    float max_width,
-    float max_height,
-    bool record_paragraph,
-    lyt0_paragraph_result *out_result
-) {
+static lyt0_status measure_node_text(solve_state *st, uint32_t node_idx, float max_width, float max_height,
+                                     bool record_paragraph, lyt0_paragraph_result *out_result) {
     const lyt0_decl *d = &st->decls[node_idx];
     float norm_w = (max_width > 0.0f) ? max_width : 0.0f;
     float norm_h = (max_height > 0.0f) ? max_height : 0.0f;
@@ -427,8 +421,8 @@ static uint32_t mark_shrink_candidates(solve_state *st, const dist_view *view, u
     for (uint32_t i = 0U; i < count; i++) {
         uint32_t c = sc->work_children[i];
         const lyt0_axis_sizing *s = axis_sizing_of(&st->decls[c], view->is_x);
-        bool shrinkable = (s->kind == LYT0_SIZE_FIT || s->kind == LYT0_SIZE_GROW) &&
-                          (view->sizes[c] > view->min_sizes[c] + LYT0_EPS);
+        bool shrinkable =
+            (s->kind == LYT0_SIZE_FIT || s->kind == LYT0_SIZE_GROW) && (view->sizes[c] > view->min_sizes[c] + LYT0_EPS);
         sc->work_active[i] = shrinkable ? (uint8_t)1U : (uint8_t)0U;
         if (shrinkable) {
             active++;
@@ -576,13 +570,8 @@ static lyt0_status proportional_grow(solve_state *st, dist_view *view, uint32_t 
     return LYT0_OK;
 }
 
-static lyt0_status waterfill_shrink(
-    solve_state *st,
-    dist_view *view,
-    uint32_t count,
-    float deficit,
-    float *out_remaining_deficit
-) {
+static lyt0_status waterfill_shrink(solve_state *st, dist_view *view, uint32_t count, float deficit,
+                                    float *out_remaining_deficit) {
     lyt0_scratch *sc = &st->ctx->scratch;
     uint32_t active_count = mark_shrink_candidates(st, view, count);
 
@@ -663,13 +652,8 @@ static lyt0_status waterfill_shrink(
     return LYT0_OK;
 }
 
-static lyt0_status proportional_shrink(
-    solve_state *st,
-    dist_view *view,
-    uint32_t count,
-    float deficit,
-    float *out_remaining_deficit
-) {
+static lyt0_status proportional_shrink(solve_state *st, dist_view *view, uint32_t count, float deficit,
+                                       float *out_remaining_deficit) {
     lyt0_scratch *sc = &st->ctx->scratch;
     uint32_t active_count = mark_shrink_candidates(st, view, count);
 
@@ -1133,15 +1117,9 @@ static lyt0_status pass_position_and_emit(solve_state *st) {
     return LYT0_OK;
 }
 
-lyt0_status lyt0_internal_solve_tree(
-    lyt0_ctx *ctx,
-    const lyt0_solve_config *config,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count,
-    lyt0_output_slot *dst_slot
-) {
+lyt0_status lyt0_internal_solve_tree(lyt0_ctx *ctx, const lyt0_solve_config *config, const lyt0_decl *decls,
+                                     uint32_t decl_count, const lyt0_attach *attachments, uint32_t attach_count,
+                                     lyt0_output_slot *dst_slot) {
     solve_state st = {
         .ctx = ctx,
         .config = config,

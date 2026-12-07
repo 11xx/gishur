@@ -21,15 +21,8 @@
         float act_v = (actual);                                                                                        \
         float exp_v = (expected);                                                                                      \
         if (fabsf(act_v - exp_v) > 1e-3f) {                                                                            \
-            fprintf(                                                                                                   \
-                stderr,                                                                                                \
-                "FAIL %s:%d: %s = %.4f, expected %.4f\n",                                                              \
-                __FILE__,                                                                                              \
-                __LINE__,                                                                                              \
-                #actual,                                                                                               \
-                (double)act_v,                                                                                         \
-                (double)exp_v                                                                                          \
-            );                                                                                                         \
+            fprintf(stderr, "FAIL %s:%d: %s = %.4f, expected %.4f\n", __FILE__, __LINE__, #actual, (double)act_v,      \
+                    (double)exp_v);                                                                                    \
             exit(1);                                                                                                   \
         }                                                                                                              \
     } while (0)
@@ -40,13 +33,8 @@ typedef struct stub_text_host {
     bool fail_next;
 } stub_text_host;
 
-static lyt0_status stub_measure_text(
-    void *user_data,
-    lyt0_id node_id,
-    const lyt0_text_spec *text,
-    const lyt0_text_constraint *constraint,
-    lyt0_paragraph_result *out_result
-) {
+static lyt0_status stub_measure_text(void *user_data, lyt0_id node_id, const lyt0_text_spec *text,
+                                     const lyt0_text_constraint *constraint, lyt0_paragraph_result *out_result) {
     stub_text_host *host = (stub_text_host *)user_data;
     host->call_count++;
     if (host->fail_next) {
@@ -610,10 +598,8 @@ static void test_atomic_publication_and_limits(void) {
     /* 2. Depth limit failure (depth 4 > max_depth 3). */
     lyt0_decl deep[4];
     for (uint32_t i = 0U; i < 4U; i++) {
-        deep[i] = lyt0_decl_default(
-            lyt0_id_make(200U + i),
-            (i == 0U) ? lyt0_node_idx_invalid() : lyt0_node_idx_make(i - 1U)
-        );
+        deep[i] =
+            lyt0_decl_default(lyt0_id_make(200U + i), (i == 0U) ? lyt0_node_idx_invalid() : lyt0_node_idx_make(i - 1U));
     }
     lyt0_frame untouched = baseline;
     CHECK(lyt0_solve_decls(ctx, &cfg, deep, 4U, NULL, 0U, &untouched) == LYT0_ERR_DEPTH_LIMIT);

@@ -240,13 +240,8 @@ typedef struct lyt0_text_constraint {
     uint32_t flags;
 } lyt0_text_constraint;
 
-typedef lyt0_status (*lyt0_text_measure_fn)(
-    void *user_data,
-    lyt0_id node_id,
-    const lyt0_text_spec *text,
-    const lyt0_text_constraint *constraint,
-    lyt0_paragraph_result *out_result
-);
+typedef lyt0_status (*lyt0_text_measure_fn)(void *user_data, lyt0_id node_id, const lyt0_text_spec *text,
+                                            const lyt0_text_constraint *constraint, lyt0_paragraph_result *out_result);
 
 typedef struct lyt0_text_host {
     lyt0_text_measure_fn measure;
@@ -381,15 +376,9 @@ lyt0_status lyt0_init(lyt0_mem_desc mem, const lyt0_limits *limits, lyt0_ctx **o
 void lyt0_reset(lyt0_ctx *ctx);
 
 /* Direct declarative solve; attachments may be NULL when attach_count == 0. */
-lyt0_status lyt0_solve_decls(
-    lyt0_ctx *ctx,
-    const lyt0_solve_config *config,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count,
-    lyt0_frame *out_frame
-);
+lyt0_status lyt0_solve_decls(lyt0_ctx *ctx, const lyt0_solve_config *config, const lyt0_decl *decls,
+                             uint32_t decl_count, const lyt0_attach *attachments, uint32_t attach_count,
+                             lyt0_frame *out_frame);
 
 /* Incremental staged frame builder; failed commits keep the prior frame intact. */
 lyt0_status lyt0_frame_begin(lyt0_ctx *ctx, const lyt0_solve_config *config);
@@ -399,13 +388,8 @@ lyt0_status lyt0_frame_commit(lyt0_ctx *ctx, lyt0_frame *out_frame);
 void lyt0_frame_abort(lyt0_ctx *ctx);
 
 /* Pinned immutable declarations remain recomputable across geometry cache eviction. */
-lyt0_status lyt0_retain_decls(
-    lyt0_ctx *ctx,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count
-);
+lyt0_status lyt0_retain_decls(lyt0_ctx *ctx, const lyt0_decl *decls, uint32_t decl_count,
+                              const lyt0_attach *attachments, uint32_t attach_count);
 lyt0_status lyt0_solve_retained(lyt0_ctx *ctx, const lyt0_solve_config *config, lyt0_frame *out_frame);
 uint32_t lyt0_retained_count(const lyt0_ctx *ctx);
 

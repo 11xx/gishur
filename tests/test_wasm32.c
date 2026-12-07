@@ -16,13 +16,8 @@
 static _Alignas(16) unsigned char wasm_backing[32768];
 static float wasm_last_width = 0.0f;
 
-static lyt0_status wasm_measure_text(
-    void *user_data,
-    lyt0_id node_id,
-    const lyt0_text_spec *text,
-    const lyt0_text_constraint *constraint,
-    lyt0_paragraph_result *out_result
-) {
+static lyt0_status wasm_measure_text(void *user_data, lyt0_id node_id, const lyt0_text_spec *text,
+                                     const lyt0_text_constraint *constraint, lyt0_paragraph_result *out_result) {
     (void)user_data;
     float w = (float)text->len * 8.0f;
     if (constraint->max_width > 0.0f && w > constraint->max_width) {

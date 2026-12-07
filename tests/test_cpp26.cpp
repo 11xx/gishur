@@ -32,13 +32,8 @@ struct text_counter {
     uint32_t calls = 0;
 };
 
-lyt0_status cpp_measure(
-    void *user_data,
-    lyt0_id node_id,
-    const lyt0_text_spec *text,
-    const lyt0_text_constraint *constraint,
-    lyt0_paragraph_result *out_result
-) {
+lyt0_status cpp_measure(void *user_data, lyt0_id node_id, const lyt0_text_spec *text,
+                        const lyt0_text_constraint *constraint, lyt0_paragraph_result *out_result) {
     auto *counter = static_cast<text_counter *>(user_data);
     counter->calls++;
     float w = static_cast<float>(text->len) * 8.0f;

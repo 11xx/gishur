@@ -137,19 +137,15 @@ size_t lyt0_required_memory(const lyt0_limits *limits) {
     return ok ? off : 0U;
 }
 
-static bool alloc_output_slot(CBASE0_SYM(arena) *arena, const lyt0_limits *lim, lyt0_output_slot *slot) {
+static bool alloc_output_slot(CBASE0_SYM(arena) * arena, const lyt0_limits *lim, lyt0_output_slot *slot) {
     size_t n = (size_t)lim->max_nodes;
     size_t a = (size_t)lim->max_attachments;
     slot->boxes = (lyt0_box *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(lyt0_box), alignof(lyt0_box));
     slot->reasons =
         (lyt0_reasons *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(lyt0_reasons), alignof(lyt0_reasons));
     slot->ids = (lyt0_id *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(lyt0_id), alignof(lyt0_id));
-    slot->paragraphs = (lyt0_paragraph_entry *)CBASE0_SYM(arena_alloc_array)(
-        arena,
-        n,
-        sizeof(lyt0_paragraph_entry),
-        alignof(lyt0_paragraph_entry)
-    );
+    slot->paragraphs = (lyt0_paragraph_entry *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(lyt0_paragraph_entry),
+                                                                             alignof(lyt0_paragraph_entry));
     if (a > 0U) {
         slot->attachments =
             (lyt0_attach *)CBASE0_SYM(arena_alloc_array)(arena, a, sizeof(lyt0_attach), alignof(lyt0_attach));
@@ -160,7 +156,7 @@ static bool alloc_output_slot(CBASE0_SYM(arena) *arena, const lyt0_limits *lim, 
     return slot->boxes != NULL && slot->reasons != NULL && slot->ids != NULL && slot->paragraphs != NULL;
 }
 
-static bool alloc_scratch(CBASE0_SYM(arena) *arena, const lyt0_limits *lim, lyt0_scratch *sc) {
+static bool alloc_scratch(CBASE0_SYM(arena) * arena, const lyt0_limits *lim, lyt0_scratch *sc) {
     size_t n = (size_t)lim->max_nodes;
     sc->first_child = (uint32_t *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(uint32_t), alignof(uint32_t));
     sc->last_child = (uint32_t *)CBASE0_SYM(arena_alloc_array)(arena, n, sizeof(uint32_t), alignof(uint32_t));
@@ -225,11 +221,7 @@ lyt0_status lyt0_init(lyt0_mem_desc mem, const lyt0_limits *limits, lyt0_ctx **o
     lyt0_cache_entry *cache_entries = NULL;
     if (ok && limits->max_cache_entries > 0U) {
         cache_entries = (lyt0_cache_entry *)CBASE0_SYM(arena_alloc_array)(
-            &arena,
-            (size_t)limits->max_cache_entries,
-            sizeof(lyt0_cache_entry),
-            alignof(lyt0_cache_entry)
-        );
+            &arena, (size_t)limits->max_cache_entries, sizeof(lyt0_cache_entry), alignof(lyt0_cache_entry));
         ok = cache_entries != NULL;
     }
 
@@ -314,19 +306,12 @@ static lyt0_frame frame_from_slot(const lyt0_output_slot *slot) {
     return frame;
 }
 
-static lyt0_status solve_and_publish(
-    lyt0_ctx *ctx,
-    const lyt0_solve_config *config,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count,
-    lyt0_frame *out_frame
-) {
+static lyt0_status solve_and_publish(lyt0_ctx *ctx, const lyt0_solve_config *config, const lyt0_decl *decls,
+                                     uint32_t decl_count, const lyt0_attach *attachments, uint32_t attach_count,
+                                     lyt0_frame *out_frame) {
     uint32_t staging = 1U - ctx->active_slot;
     lyt0_output_slot *dst = &ctx->slots[staging];
-    lyt0_status status =
-        lyt0_internal_solve_tree(ctx, config, decls, decl_count, attachments, attach_count, dst);
+    lyt0_status status = lyt0_internal_solve_tree(ctx, config, decls, decl_count, attachments, attach_count, dst);
     if (status != LYT0_OK) {
         return status;
     }
@@ -339,15 +324,9 @@ static lyt0_status solve_and_publish(
     return LYT0_OK;
 }
 
-lyt0_status lyt0_solve_decls(
-    lyt0_ctx *ctx,
-    const lyt0_solve_config *config,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count,
-    lyt0_frame *out_frame
-) {
+lyt0_status lyt0_solve_decls(lyt0_ctx *ctx, const lyt0_solve_config *config, const lyt0_decl *decls,
+                             uint32_t decl_count, const lyt0_attach *attachments, uint32_t attach_count,
+                             lyt0_frame *out_frame) {
     if (ctx == NULL || config == NULL) {
         return LYT0_ERR_INVALID_ARG;
     }
@@ -413,15 +392,8 @@ lyt0_status lyt0_frame_commit(lyt0_ctx *ctx, lyt0_frame *out_frame) {
     if (!ctx->building_frame) {
         return LYT0_ERR_STATE;
     }
-    lyt0_status status = solve_and_publish(
-        ctx,
-        &ctx->staged_config,
-        ctx->staged_decls,
-        ctx->staged_decl_count,
-        ctx->staged_attachments,
-        ctx->staged_attach_count,
-        out_frame
-    );
+    lyt0_status status = solve_and_publish(ctx, &ctx->staged_config, ctx->staged_decls, ctx->staged_decl_count,
+                                           ctx->staged_attachments, ctx->staged_attach_count, out_frame);
     ctx->building_frame = false;
     ctx->staged_decl_count = 0U;
     ctx->staged_attach_count = 0U;
@@ -437,13 +409,8 @@ void lyt0_frame_abort(lyt0_ctx *ctx) {
     ctx->staged_attach_count = 0U;
 }
 
-lyt0_status lyt0_retain_decls(
-    lyt0_ctx *ctx,
-    const lyt0_decl *decls,
-    uint32_t decl_count,
-    const lyt0_attach *attachments,
-    uint32_t attach_count
-) {
+lyt0_status lyt0_retain_decls(lyt0_ctx *ctx, const lyt0_decl *decls, uint32_t decl_count,
+                              const lyt0_attach *attachments, uint32_t attach_count) {
     if (ctx == NULL) {
         return LYT0_ERR_INVALID_ARG;
     }
@@ -471,15 +438,8 @@ lyt0_status lyt0_solve_retained(lyt0_ctx *ctx, const lyt0_solve_config *config, 
     if (ctx->building_frame) {
         return LYT0_ERR_STATE;
     }
-    return solve_and_publish(
-        ctx,
-        config,
-        ctx->retained_decls,
-        ctx->retained_decl_count,
-        ctx->retained_attachments,
-        ctx->retained_attach_count,
-        out_frame
-    );
+    return solve_and_publish(ctx, config, ctx->retained_decls, ctx->retained_decl_count, ctx->retained_attachments,
+                             ctx->retained_attach_count, out_frame);
 }
 
 uint32_t lyt0_retained_count(const lyt0_ctx *ctx) {

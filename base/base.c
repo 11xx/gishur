@@ -17,13 +17,8 @@ static void write_byte_raw(unsigned char *dst, size_t index, unsigned char value
     *slot = value;
 }
 
-bool CBASE0_SYM(storage_init)(
-    void *ptr,
-    size_t size,
-    size_t alignment,
-    CBASE0_SYM(storage_kind) kind,
-    CBASE0_SYM(storage) *out
-) {
+bool CBASE0_SYM(storage_init)(void *ptr, size_t size, size_t alignment, CBASE0_SYM(storage_kind) kind,
+                              CBASE0_SYM(storage) * out) {
     if (out == NULL || !CBASE0_SYM(is_pow2)(alignment)) {
         return false;
     }
@@ -34,7 +29,8 @@ bool CBASE0_SYM(storage_init)(
         return false;
     }
 
-    CBASE0_SYM(storage) result = {
+    CBASE0_SYM(storage)
+    result = {
         .base = (unsigned char *)ptr,
         .size = size,
         .alignment = alignment,
@@ -44,14 +40,8 @@ bool CBASE0_SYM(storage_init)(
     return true;
 }
 
-bool CBASE0_SYM(storage_slice)(
-    CBASE0_SYM(storage) storage,
-    size_t offset,
-    size_t count,
-    size_t elem_size,
-    size_t elem_align,
-    void **out_ptr
-) {
+bool CBASE0_SYM(storage_slice)(CBASE0_SYM(storage) storage, size_t offset, size_t count, size_t elem_size,
+                               size_t elem_align, void **out_ptr) {
     if (out_ptr == NULL || !CBASE0_SYM(is_pow2)(elem_align)) {
         return false;
     }
@@ -189,7 +179,7 @@ float CBASE0_SYM(bits_to_float)(uint32_t bits) {
     return value;
 }
 
-bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) *out) {
+bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) * out) {
     if (out == NULL || !CBASE0_SYM(is_pow2)(storage.alignment)) {
         return false;
     }
@@ -199,7 +189,8 @@ bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) *out)
     if (storage.base != NULL && ((uintptr_t)storage.base & (uintptr_t)(storage.alignment - 1U)) != 0U) {
         return false;
     }
-    CBASE0_SYM(arena) result = {
+    CBASE0_SYM(arena)
+    result = {
         .base = storage.base,
         .capacity = storage.size,
         .offset = 0U,
@@ -211,21 +202,22 @@ bool CBASE0_SYM(arena_init)(CBASE0_SYM(storage) storage, CBASE0_SYM(arena) *out)
     return true;
 }
 
-void CBASE0_SYM(arena_reset)(CBASE0_SYM(arena) *arena) {
+void CBASE0_SYM(arena_reset)(CBASE0_SYM(arena) * arena) {
     if (arena == NULL) {
         return;
     }
     arena->offset = 0U;
 }
 
-CBASE0_SYM(arena_mark) CBASE0_SYM(arena_save)(const CBASE0_SYM(arena) *arena) {
-    CBASE0_SYM(arena_mark) mark = {
+CBASE0_SYM(arena_mark) CBASE0_SYM(arena_save)(const CBASE0_SYM(arena) * arena) {
+    CBASE0_SYM(arena_mark)
+    mark = {
         .offset = (arena != NULL) ? arena->offset : 0U,
     };
     return mark;
 }
 
-bool CBASE0_SYM(arena_rewind)(CBASE0_SYM(arena) *arena, CBASE0_SYM(arena_mark) mark) {
+bool CBASE0_SYM(arena_rewind)(CBASE0_SYM(arena) * arena, CBASE0_SYM(arena_mark) mark) {
     if (arena == NULL || mark.offset > arena->offset) {
         return false;
     }
@@ -233,7 +225,7 @@ bool CBASE0_SYM(arena_rewind)(CBASE0_SYM(arena) *arena, CBASE0_SYM(arena_mark) m
     return true;
 }
 
-void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) *arena, size_t size, size_t alignment) {
+void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) * arena, size_t size, size_t alignment) {
     if (arena == NULL || !CBASE0_SYM(is_pow2)(alignment)) {
         return NULL;
     }
@@ -266,7 +258,7 @@ void *CBASE0_SYM(arena_alloc)(CBASE0_SYM(arena) *arena, size_t size, size_t alig
     return arena->base + start;
 }
 
-void *CBASE0_SYM(arena_alloc_zero)(CBASE0_SYM(arena) *arena, size_t size, size_t alignment) {
+void *CBASE0_SYM(arena_alloc_zero)(CBASE0_SYM(arena) * arena, size_t size, size_t alignment) {
     void *ptr = CBASE0_SYM(arena_alloc)(arena, size, alignment);
     if (ptr != NULL && size > 0U) {
         CBASE0_SYM(zero)(ptr, size);
@@ -274,12 +266,7 @@ void *CBASE0_SYM(arena_alloc_zero)(CBASE0_SYM(arena) *arena, size_t size, size_t
     return ptr;
 }
 
-void *CBASE0_SYM(arena_alloc_array)(
-    CBASE0_SYM(arena) *arena,
-    size_t count,
-    size_t elem_size,
-    size_t elem_align
-) {
+void *CBASE0_SYM(arena_alloc_array)(CBASE0_SYM(arena) * arena, size_t count, size_t elem_size, size_t elem_align) {
     size_t total = 0U;
     if (!CBASE0_SYM(size_mul)(count, elem_size, &total)) {
         return NULL;
@@ -287,18 +274,18 @@ void *CBASE0_SYM(arena_alloc_array)(
     return CBASE0_SYM(arena_alloc_zero)(arena, total, elem_align);
 }
 
-size_t CBASE0_SYM(arena_used)(const CBASE0_SYM(arena) *arena) {
+size_t CBASE0_SYM(arena_used)(const CBASE0_SYM(arena) * arena) {
     return (arena != NULL) ? arena->offset : 0U;
 }
 
-size_t CBASE0_SYM(arena_remaining)(const CBASE0_SYM(arena) *arena) {
+size_t CBASE0_SYM(arena_remaining)(const CBASE0_SYM(arena) * arena) {
     if (arena == NULL || arena->offset > arena->capacity) {
         return 0U;
     }
     return arena->capacity - arena->offset;
 }
 
-size_t CBASE0_SYM(arena_high_water)(const CBASE0_SYM(arena) *arena) {
+size_t CBASE0_SYM(arena_high_water)(const CBASE0_SYM(arena) * arena) {
     return (arena != NULL) ? arena->high_water : 0U;
 }
 

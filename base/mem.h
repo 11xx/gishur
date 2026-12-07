@@ -36,22 +36,11 @@ typedef struct CBASE0_SYM(storage) {
     CBASE0_SYM(storage_kind) kind;
 } CBASE0_SYM(storage);
 
-CBASE0_API bool CBASE0_SYM(storage_init)(
-    void *ptr,
-    size_t size,
-    size_t alignment,
-    CBASE0_SYM(storage_kind) kind,
-    CBASE0_SYM(storage) *out
-);
+CBASE0_API bool CBASE0_SYM(storage_init)(void *ptr, size_t size, size_t alignment, CBASE0_SYM(storage_kind) kind,
+                                         CBASE0_SYM(storage) * out);
 
-CBASE0_API bool CBASE0_SYM(storage_slice)(
-    CBASE0_SYM(storage) storage,
-    size_t offset,
-    size_t count,
-    size_t elem_size,
-    size_t elem_align,
-    void **out_ptr
-);
+CBASE0_API bool CBASE0_SYM(storage_slice)(CBASE0_SYM(storage) storage, size_t offset, size_t count, size_t elem_size,
+                                          size_t elem_align, void **out_ptr);
 
 CBASE0_API void CBASE0_SYM(zero)(void *dst, size_t len);
 CBASE0_API void CBASE0_SYM(fill)(void *dst, unsigned char byte, size_t len);

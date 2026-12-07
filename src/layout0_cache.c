@@ -29,8 +29,8 @@ static uint64_t cache_key_hash(const lyt0_cache_key *key) {
 
 static bool cache_key_equal(const lyt0_cache_key *a, const lyt0_cache_key *b) {
     return a->id.value == b->id.value && a->decl_rev.value == b->decl_rev.value &&
-           a->env_rev.value == b->env_rev.value && a->max_w_bits == b->max_w_bits &&
-           a->max_h_bits == b->max_h_bits && a->style_id == b->style_id && a->flags == b->flags;
+           a->env_rev.value == b->env_rev.value && a->max_w_bits == b->max_w_bits && a->max_h_bits == b->max_h_bits &&
+           a->style_id == b->style_id && a->flags == b->flags;
 }
 
 void lyt0_internal_cache_init(struct lyt0_cache *cache, lyt0_cache_entry *entries, uint32_t capacity) {
@@ -52,11 +52,8 @@ void lyt0_internal_cache_clear(struct lyt0_cache *cache) {
     cache->count = 0U;
 }
 
-bool lyt0_internal_cache_lookup(
-    struct lyt0_cache *cache,
-    const lyt0_cache_key *key,
-    lyt0_paragraph_result *out_result
-) {
+bool lyt0_internal_cache_lookup(struct lyt0_cache *cache, const lyt0_cache_key *key,
+                                lyt0_paragraph_result *out_result) {
     if (cache->entries == NULL || cache->capacity == 0U) {
         cache->misses++;
         return false;
@@ -72,11 +69,8 @@ bool lyt0_internal_cache_lookup(
     return false;
 }
 
-void lyt0_internal_cache_store(
-    struct lyt0_cache *cache,
-    const lyt0_cache_key *key,
-    const lyt0_paragraph_result *result
-) {
+void lyt0_internal_cache_store(struct lyt0_cache *cache, const lyt0_cache_key *key,
+                               const lyt0_paragraph_result *result) {
     if (cache->entries == NULL || cache->capacity == 0U) {
         return;
     }
