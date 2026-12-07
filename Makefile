@@ -25,7 +25,7 @@ UNITY_SRC := layout0_unity.c
 
 .PHONY: all check check-style clean \
 	test-c11-gcc test-c11-clang test-cpp26-gxx test-cpp26-clangxx \
-	test-asan test-wasm32 test-unity
+	test-asan test-wasm32 test-unity test-qual
 
 all: check
 
@@ -123,19 +123,73 @@ test-wasm32: | $(BUILD_DIR)
 		$(C11_CLANG_FLAGS) $(INC_FLAGS) $(BASE_DEFINE) \
 		$(LIB_SRCS) tests/test_wasm32.c -o $(BUILD_DIR)/layout0_test.wasm
 	$(PYTHON) scripts/check_wasm.py $(BUILD_DIR)/layout0_test.wasm
+	$(PYTHON) tests/qual/wasm_budget/check_wasm_budget.py \
+		--profile tests/qual/wasm_budget/profiles/layout0_standalone.json \
+		$(BUILD_DIR)/layout0_test.wasm
 	@if command -v node >/dev/null 2>&1; then \
 		node -e 'const fs=require("fs");const m=new WebAssembly.Module(fs.readFileSync("$(BUILD_DIR)/layout0_test.wasm"));const i=new WebAssembly.Instance(m,{});const rc=i.exports.wasm_run_smoke();const w=i.exports.wasm_last_box_width();console.log("wasm32 runtime smoke: rc="+rc+" width="+w);if(rc!==0||Math.abs(w-258)>1e-3)process.exit(1);'; \
 	fi
 
+test-qual: | $(BUILD_DIR)
+	$(CC_CLANG) --target=wasm32 -nostdlib -ffreestanding -mbulk-memory -Os -fno-ident \
+		$(C11_CLANG_FLAGS) -c tests/qual/wasm_budget/freestanding_probe.c -o $(BUILD_DIR)/qual_probe.o
+	wasm-ld --no-entry --strip-all --export-memory -z stack-size=65536 \
+		--export=probe_layout_row --export=probe_box_x --export=probe_boxes_ptr \
+		$(BUILD_DIR)/qual_probe.o -o $(BUILD_DIR)/qual_probe.wasm
+	$(PYTHON) tests/qual/wasm_budget/check_wasm_budget.py \
+		--profile tests/qual/wasm_budget/profiles/layout0_standalone.json \
+		$(BUILD_DIR)/qual_probe.wasm
+	$(CC_CLANG) --target=wasm32 -nostdlib -ffreestanding -std=c11 -ffp-contract=off -Os -fno-builtin \
+		-c tests/qual/wasm_budget/freestanding_bad_libcall.c -o $(BUILD_DIR)/qual_bad_libcall.o
+	wasm-ld --no-entry --strip-all --allow-undefined --export=bad_libcall_entry \
+		$(BUILD_DIR)/qual_bad_libcall.o -o $(BUILD_DIR)/qual_bad_libcall.wasm
+	@if $(PYTHON) tests/qual/wasm_budget/check_wasm_budget.py \
+		--profile tests/qual/wasm_budget/profiles/layout0_standalone.json \
+		$(BUILD_DIR)/qual_bad_libcall.wasm >/dev/null 2>&1; then \
+		echo "FAIL: bad-libcall negative WASM probe unexpectedly passed" >&2; \
+		exit 1; \
+	else \
+		echo "OK: bad-libcall negative WASM probe rejected as expected"; \
+	fi
+	$(CXX_CLANGXX) $(CPP26_FLAGS) -x c++ -fsyntax-only tests/qual/clay_compat/clay_oracle.h
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+		$(INC_FLAGS) -Itests/qual/clay_compat $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/qual/clay_compat/layout0_oracle_impl.c tests/qual/clay_compat/clay_oracle.c \
+		-o $(BUILD_DIR)/qual_clay_oracle_asan
+	$(BUILD_DIR)/qual_clay_oracle_asan $(BUILD_DIR)/qual_clay_asan.tsv $(BUILD_DIR)/qual_clay_asan.json
+	$(PYTHON) tests/qual/clay_compat/diff_oracle.py --tol 0.0 \
+		--divergent-expected tests/qual/clay_compat/layout0_divergent_expected.tsv \
+		tests/qual/clay_compat/golden.tsv $(BUILD_DIR)/qual_clay_asan.tsv
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) -Itests/qual/clay_compat $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/qual/clay_compat/layout0_oracle_impl.c tests/qual/clay_compat/clay_oracle.c \
+		-o $(BUILD_DIR)/qual_clay_oracle_gcc
+	$(BUILD_DIR)/qual_clay_oracle_gcc $(BUILD_DIR)/qual_clay_gcc.tsv $(BUILD_DIR)/qual_clay_gcc.json
+	cmp -s $(BUILD_DIR)/qual_clay_asan.tsv $(BUILD_DIR)/qual_clay_gcc.tsv
+	cmp -s $(BUILD_DIR)/qual_clay_asan.json $(BUILD_DIR)/qual_clay_gcc.json
+	$(CXX_CLANGXX) $(CPP26_FLAGS) -x c++ -fsyntax-only tests/qual/dense_table/table_adapter.h
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
+		$(INC_FLAGS) -Itests/qual/dense_table $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/qual/dense_table/layout0_table_impl.c tests/qual/dense_table/dense_table_bench.c \
+		-lm -o $(BUILD_DIR)/qual_dense_table_asan
+	$(BUILD_DIR)/qual_dense_table_asan --skip-timing
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) -Itests/qual/dense_table $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/qual/dense_table/layout0_table_impl.c tests/qual/dense_table/dense_table_bench.c \
+		-lm -o $(BUILD_DIR)/qual_dense_table_gcc
+	$(BUILD_DIR)/qual_dense_table_gcc
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) -Itests/qual/dense_table $(BASE_DEFINE) \
+		$(LIB_SRCS) tests/qual/dense_table/layout0_table_impl.c tests/qual/dense_table/dense_table_bench.c \
+		-lm -o $(BUILD_DIR)/qual_dense_table_clang
+	$(BUILD_DIR)/qual_dense_table_clang
+
 check-style:
 	$(PYTHON) scripts/check_style.py
 	@if command -v clang-format >/dev/null 2>&1; then \
-		clang-format --dry-run -Werror include/*.h base/*.h base/*.c src/*.h src/*.c tests/*.c tests/*.cpp layout0_unity.c; \
+		clang-format --dry-run -Werror include/*.h base/*.h base/*.c src/*.h src/*.c tests/*.c tests/*.cpp tests/qual/*/*.c tests/qual/*/*.h layout0_unity.c; \
 	else \
 		echo "NOTE: clang-format not found; skipped formatter dry-run"; \
 	fi
 
-check: check-style test-c11-gcc test-c11-clang test-unity test-cpp26-gxx test-cpp26-clangxx test-asan test-wasm32
+check: check-style test-c11-gcc test-c11-clang test-unity test-cpp26-gxx test-cpp26-clangxx test-asan test-wasm32 test-qual
 	@echo "ALL CHECKS PASSED"
 
 clean:

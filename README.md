@@ -17,9 +17,9 @@
 
 - `include/layout0.h` — public C11/C++26 polyglot header (exposes zero `base/` types).
 - `base/` — privately integrated freestanding C11 foundation (checked arithmetic, bump arena with savepoints, strict RFC 3629 UTF-8 decoder/validator, freestanding memory and storage-backing helpers).
-- `src/` — modular C11 engine sources (`layout0.c`, `layout0_cache.c`, `layout0_solve.c`, `layout0_private.h`).
+- `src/` — modular C11 engine sources (`layout0.c`, `layout0_cache.c`, `layout0_solve.c`, `layout0_tracks.c`, `layout0_private.h`).
 - `layout0_unity.c` — optional single-translation-unit entry point.
-- `tests/` — unit tests for `base/`, core layout solver, C++26 polyglot interop, and bare `wasm32` zero-import verification.
+- `tests/` — unit tests for `base/`, core layout solver, C++26 polyglot interop, bare `wasm32` zero-import verification, and qualification suites under `tests/qual/` (`wasm_budget/`, `clay_compat/`, `dense_table/`).
 
 ## Building and Testing
 
@@ -36,5 +36,6 @@ Individual targets:
 - `make test-cpp26-gxx` — `g++ -std=c++26` consumer test
 - `make test-cpp26-clangxx` — `clang++ -std=c++26` consumer test
 - `make test-asan` — AddressSanitizer + UndefinedBehaviorSanitizer
-- `make test-wasm32` — bare `wasm32` freestanding build and zero-import check
+- `make test-wasm32` — bare `wasm32` freestanding build, zero-import check, and byte-budget gate
+- `make test-qual` — WASM budget probes, 19-case Clay 0.14 differential oracle, and 100k/1M-row dense table benchmark
 - `make check-style` — lexical style gates (and `clang-format` when available)

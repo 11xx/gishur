@@ -1,0 +1,31 @@
+{
+  "name": "embedded_host",
+  "description": "Embedded host freestanding wasm32 contract (150 KiB ceiling, 3 host imports, 16 exports)",
+  "max_bytes": 153600,
+  "import_mode": "exact",
+  "allowed_imports": [
+    "kit.measure_text",
+    "kit.line_height",
+    "kit.now_ms"
+  ],
+  "allowed_import_kinds": ["func"],
+  "export_mode": "exact",
+  "expected_exports": [
+    "memory",
+    "kit_state",
+    "kit_layout",
+    "kit_dock",
+    "kit_tree",
+    "kit_sections",
+    "kit_field_rect",
+    "kit_lines",
+    "kit_field_content",
+    "kit_activate",
+    "kit_action",
+    "kit_press",
+    "kit_level",
+    "kit_wake",
+    "kit_palette",
+    "kit_error"
+  ]
+}

@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "source_reference": "9-column dense track table with responsive drop, weighted grow, neighbor resizer, and 1M-row sliver gates",
+  "default_row_height_px": 20.0,
+  "min_row_height_px": 18.0,
+  "columns_visual_order": [
+    {
+      "logical_index": 1,
+      "key": "track",
+      "min_width": 36,
+      "preferred_width": 48,
+      "max_width": 72,
+      "priority": "hide_early",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    },
+    {
+      "logical_index": 7,
+      "key": "cover",
+      "min_width": 20,
+      "preferred_width": 36,
+      "max_width": 64,
+      "priority": "normal",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    },
+    {
+      "logical_index": 2,
+      "key": "title",
+      "min_width": 160,
+      "preferred_width": 360,
+      "max_width": 900,
+      "priority": "keep",
+      "responsive_absorber": true,
+      "default_visible": true,
+      "track_kind": "grow",
+      "track_weight": 3.0
+    },
+    {
+      "logical_index": 3,
+      "key": "album",
+      "min_width": 80,
+      "preferred_width": 180,
+      "max_width": 500,
+      "priority": "normal",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "grow",
+      "track_weight": 1.5
+    },
+    {
+      "logical_index": 4,
+      "key": "artist",
+      "min_width": 80,
+      "preferred_width": 160,
+      "max_width": 500,
+      "priority": "normal",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "grow",
+      "track_weight": 1.5
+    },
+    {
+      "logical_index": 5,
+      "key": "duration",
+      "min_width": 48,
+      "preferred_width": 70,
+      "max_width": 96,
+      "priority": "hide_early",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    },
+    {
+      "logical_index": 6,
+      "key": "year",
+      "min_width": 40,
+      "preferred_width": 58,
+      "max_width": 80,
+      "priority": "hide_early",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    },
+    {
+      "logical_index": 8,
+      "key": "date",
+      "min_width": 60,
+      "preferred_width": 96,
+      "max_width": 140,
+      "priority": "hide_early",
+      "responsive_absorber": false,
+      "default_visible": false,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    },
+    {
+      "logical_index": 0,
+      "key": "rating",
+      "min_width": 56,
+      "preferred_width": 96,
+      "max_width": 120,
+      "priority": "hide_early",
+      "responsive_absorber": false,
+      "default_visible": true,
+      "track_kind": "fixed",
+      "track_weight": 0.0
+    }
+  ],
+  "responsive_drop_order": [
+    "date",
+    "year",
+    "track",
+    "duration",
+    "rating",
+    "album",
+    "cover",
+    "artist",
+    "title"
+  ],
+  "viewport_widths_px": [360, 540, 720, 960, 1280, 1920, 2560, 3440],
+  "neighbor_resize_cases": [
+    {
+      "name": "grow_title_shrink_album",
+      "viewport_width": 1280,
+      "left_key": "title",
+      "requested_left_width": 560
+    },
+    {
+      "name": "overgrow_title_clamp_album_min",
+      "viewport_width": 1280,
+      "left_key": "title",
+      "requested_left_width": 900
+    },
+    {
+      "name": "shrink_title_clamp_self_min",
+      "viewport_width": 1280,
+      "left_key": "title",
+      "requested_left_width": 80
+    },
+    {
+      "name": "last_visible_column_reverts",
+      "viewport_width": 1280,
+      "left_key": "rating",
+      "requested_left_width": 140
+    }
+  ],
+  "sliver_scenarios": [
+    {
+      "name": "rows_100k_top_default_20px",
+      "total_rows": 100000,
+      "row_height": 20.0,
+      "viewport_w": 1280.0,
+      "viewport_h": 720.0,
+      "overscan": 4,
+      "scroll_y": 0.0
+    },
+    {
+      "name": "rows_100k_bottom_20px",
+      "total_rows": 100000,
+      "row_height": 20.0,
+      "viewport_w": 1280.0,
+      "viewport_h": 720.0,
+      "overscan": 4,
+      "scroll_y": 1999280.25
+    },
+    {
+      "name": "rows_1m_past_16m_20px",
+      "total_rows": 1000000,
+      "row_height": 20.0,
+      "viewport_w": 1280.0,
+      "viewport_h": 720.0,
+      "overscan": 4,
+      "scroll_y": 16777217.5
+    },
+    {
+      "name": "rows_1m_bottom_20px",
+      "total_rows": 1000000,
+      "row_height": 20.0,
+      "viewport_w": 1280.0,
+      "viewport_h": 720.0,
+      "overscan": 4,
+      "scroll_y": 19999280.75
+    },
+    {
+      "name": "rows_1m_odd_stride_23px_past_16m",
+      "total_rows": 1000000,
+      "row_height": 23.0,
+      "viewport_w": 1920.0,
+      "viewport_h": 1080.0,
+      "overscan": 8,
+      "scroll_y": 22998900.25
+    },
+    {
+      "name": "rows_1m_tall_36px_past_33m",
+      "total_rows": 1000000,
+      "row_height": 36.0,
+      "viewport_w": 2560.0,
+      "viewport_h": 1080.0,
+      "overscan": 8,
+      "scroll_y": 35998900.375
+    }
+  ],
+  "gates": {
+    "max_coord_error_px": 0.0001,
+    "min_naive_f32_failure_px": 1.0,
+    "max_work_ratio_1m_vs_100k": 1.0,
+    "max_time_ratio_1m_vs_100k": 1.35,
+    "max_p99_frame_us": 250.0,
+    "benchmark_frames": 2000
+  }
+}

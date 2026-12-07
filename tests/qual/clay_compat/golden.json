@@ -1,0 +1,466 @@
+{
+  "oracle": "clay-0.14-mahaf-unmodified",
+  "case_count": 19,
+  "cases": [
+    {
+      "name": "basic_row_fixed_fit_grow",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 640.0000, "h": 200.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 200.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "fixed_left", "tag": 0, "z": 0, "x": 16.0000, "y": 59.0000, "w": 120.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "fit_mid", "tag": 0, "z": 0, "x": 146.0000, "y": 64.0000, "w": 106.0000, "h": 70.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "fit_child_a", "tag": 0, "z": 0, "x": 154.0000, "y": 70.0000, "w": 90.0000, "h": 24.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "fit_child_b", "tag": 0, "z": 0, "x": 154.0000, "y": 98.0000, "w": 64.0000, "h": 30.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "grow_right_a", "tag": 0, "z": 0, "x": 262.0000, "y": 77.0000, "w": 174.0000, "h": 44.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0},
+        {"id": "grow_right_b", "tag": 0, "z": 0, "x": 446.0000, "y": 12.0000, "w": 174.0000, "h": 174.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 200.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "basic_col_percent_nested",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 500.0000, "h": 400.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 500.0000, "h": 400.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_top", "tag": 0, "z": 0, "x": 10.0000, "y": 10.0000, "w": 480.0000, "h": 91.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_top_left", "tag": 0, "z": 0, "x": 16.0000, "y": 16.0000, "w": 136.8000, "h": 79.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_top_right", "tag": 0, "z": 0, "x": 164.8000, "y": 16.0000, "w": 319.2000, "h": 79.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_mid", "tag": 0, "z": 0, "x": 10.0000, "y": 109.0000, "w": 360.0000, "h": 182.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_mid_a", "tag": 0, "z": 0, "x": 10.0000, "y": 109.0000, "w": 141.6000, "h": 109.2000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_mid_b", "tag": 0, "z": 0, "x": 157.6000, "y": 109.0000, "w": 212.4000, "h": 50.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "pct_bot", "tag": 0, "z": 0, "x": 10.0000, "y": 299.0000, "w": 480.0000, "h": 91.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "basic_alignment_matrix",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 600.0000, "h": 300.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 600.0000, "h": 300.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "cell_center_center", "tag": 0, "z": 0, "x": 12.0000, "y": 12.0000, "w": 184.0000, "h": 276.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "cc_a", "tag": 0, "z": 0, "x": 55.0000, "y": 135.0000, "w": 40.0000, "h": 30.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "cc_b", "tag": 0, "z": 0, "x": 103.0000, "y": 120.0000, "w": 50.0000, "h": 60.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "cell_right_bottom", "tag": 0, "z": 0, "x": 208.0000, "y": 12.0000, "w": 184.0000, "h": 276.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "rb_a", "tag": 0, "z": 0, "x": 322.0000, "y": 222.0000, "w": 70.0000, "h": 24.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "rb_b", "tag": 0, "z": 0, "x": 347.0000, "y": 252.0000, "w": 45.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "cell_left_top", "tag": 0, "z": 0, "x": 404.0000, "y": 12.0000, "w": 184.0000, "h": 276.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "lt_a", "tag": 0, "z": 0, "x": 409.0000, "y": 21.0000, "w": 60.0000, "h": 28.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "waterfill_grow_multipass_saturation",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 560.0000, "h": 120.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 560.0000, "h": 120.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_a", "tag": 0, "z": 0, "x": 10.0000, "y": 10.0000, "w": 70.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_a_in", "tag": 0, "z": 0, "x": 10.0000, "y": 10.0000, "w": 20.0000, "h": 20.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_b", "tag": 0, "z": 0, "x": 90.0000, "y": 10.0000, "w": 115.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_b_in", "tag": 0, "z": 0, "x": 90.0000, "y": 10.0000, "w": 55.0000, "h": 20.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_c", "tag": 0, "z": 0, "x": 215.0000, "y": 10.0000, "w": 175.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_c_in", "tag": 0, "z": 0, "x": 215.0000, "y": 10.0000, "w": 95.0000, "h": 20.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_d", "tag": 0, "z": 0, "x": 400.0000, "y": 10.0000, "w": 150.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0},
+        {"id": "wf_d_in", "tag": 0, "z": 0, "x": 400.0000, "y": 10.0000, "w": 130.0000, "h": 20.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 560.0000, "clip_h": 120.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "waterfill_shrink_multipass_clamping",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 320.0000, "h": 180.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 320.0000, "h": 180.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 320.0000, "clip_h": 180.0000, "clipped": false, "text_lines": 0},
+        {"id": "sh_a", "tag": 0, "z": 0, "x": 5.0000, "y": 10.0000, "w": 95.0000, "h": 60.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 320.0000, "clip_h": 180.0000, "clipped": false, "text_lines": 3},
+        {"id": "sh_b", "tag": 0, "z": 0, "x": 110.0000, "y": 10.0000, "w": 60.0000, "h": 100.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 320.0000, "clip_h": 180.0000, "clipped": false, "text_lines": 5},
+        {"id": "sh_c", "tag": 0, "z": 0, "x": 180.0000, "y": 10.0000, "w": 32.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 320.0000, "clip_h": 180.0000, "clipped": false, "text_lines": 4},
+        {"id": "sh_d", "tag": 0, "z": 0, "x": 222.0000, "y": 10.0000, "w": 100.0000, "h": 20.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 320.0000, "clip_h": 180.0000, "clipped": false, "text_lines": 1}
+      ],
+      "texts": [
+        {"owner_id": "sh_a", "line_count": 3, "lines": [{"text": "aaa bbb", "w": 56.0000, "h": 20.0000}, {"text": "ccc ddd", "w": 56.0000, "h": 20.0000}, {"text": "eee fffg", "w": 64.0000, "h": 20.0000}]},
+        {"owner_id": "sh_b", "line_count": 5, "lines": [{"text": "aaa", "w": 24.0000, "h": 20.0000}, {"text": "bbb", "w": 24.0000, "h": 20.0000}, {"text": "ccc", "w": 24.0000, "h": 20.0000}, {"text": "ddd", "w": 24.0000, "h": 20.0000}, {"text": "eeef", "w": 32.0000, "h": 20.0000}]},
+        {"owner_id": "sh_c", "line_count": 4, "lines": [{"text": "aaa", "w": 24.0000, "h": 20.0000}, {"text": "bbb", "w": 24.0000, "h": 20.0000}, {"text": "ccc", "w": 24.0000, "h": 20.0000}, {"text": "dddf", "w": 32.0000, "h": 20.0000}]},
+        {"owner_id": "sh_d", "line_count": 1, "lines": [{"text": "aaa bbb cccf", "w": 96.0000, "h": 20.0000}]}
+      ]
+    },
+    {
+      "name": "waterfill_vertical_mixed_min_max",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 260.0000, "h": 420.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 260.0000, "h": 420.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0},
+        {"id": "v_header", "tag": 0, "z": 0, "x": 12.0000, "y": 12.0000, "w": 236.0000, "h": 48.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0},
+        {"id": "v_grow_cap", "tag": 0, "z": 0, "x": 12.0000, "y": 68.0000, "w": 180.0000, "h": 87.1333, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0},
+        {"id": "v_grow_mid", "tag": 0, "z": 0, "x": 12.0000, "y": 163.1333, "w": 236.0000, "h": 87.1333, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0},
+        {"id": "v_grow_free", "tag": 0, "z": 0, "x": 12.0000, "y": 258.2667, "w": 236.0000, "h": 87.1333, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0},
+        {"id": "v_pct_foot", "tag": 0, "z": 0, "x": 12.0000, "y": 353.4000, "w": 118.0000, "h": 54.6000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 420.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "mahaf_whole_vs_yield_sizing",
+      "category": "mahaf_sizing",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 260.0000, "h": 100.0000},
+      "clip_containers_declared": 1,
+      "clay_scroll_slots_used": 1,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 260.0000, "h": 100.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 100.0000, "clipped": false, "text_lines": 0},
+        {"id": "whole_badge", "tag": 0, "z": 0, "x": 8.0000, "y": 32.0000, "w": 132.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 100.0000, "clipped": false, "text_lines": 0},
+        {"id": "whole_inner", "tag": 0, "z": 0, "x": 14.0000, "y": 36.0000, "w": 120.0000, "h": 24.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 100.0000, "clipped": false, "text_lines": 0},
+        {"id": "yield_title", "tag": 0, "z": 0, "x": 148.0000, "y": 32.0000, "w": 32.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 100.0000, "clipped": false, "text_lines": 0},
+        {"id": "yield_wide_content", "tag": 0, "z": 0, "x": 148.0000, "y": 32.0000, "w": 220.0000, "h": 24.0000, "clip_x": 148.0000, "clip_y": 32.0000, "clip_w": 32.0000, "clip_h": 36.0000, "clipped": true, "text_lines": 0},
+        {"id": "fixed_action", "tag": 0, "z": 0, "x": 188.0000, "y": 32.0000, "w": 64.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 260.0000, "clip_h": 100.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "nested_scroll_3_deep_clip_intersect",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 600.0000, "h": 400.0000},
+      "clip_containers_declared": 4,
+      "clay_scroll_slots_used": 4,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 600.0000, "h": 400.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "scroll_outer", "tag": 0, "z": 0, "x": 20.0000, "y": 20.0000, "w": 480.0000, "h": 300.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "outer_top_spacer", "tag": 0, "z": 0, "x": 30.0000, "y": -5.0000, "w": 460.0000, "h": 40.0000, "clip_x": 20.0000, "clip_y": 20.0000, "clip_w": 480.0000, "clip_h": 300.0000, "clipped": true, "text_lines": 0},
+        {"id": "scroll_mid_h", "tag": 0, "z": 0, "x": 30.0000, "y": 47.0000, "w": 420.0000, "h": 240.0000, "clip_x": 20.0000, "clip_y": 20.0000, "clip_w": 480.0000, "clip_h": 300.0000, "clipped": true, "text_lines": 0},
+        {"id": "mid_left_card", "tag": 0, "z": 0, "x": -22.0000, "y": 55.0000, "w": 100.0000, "h": 180.0000, "clip_x": 30.0000, "clip_y": 47.0000, "clip_w": 420.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0},
+        {"id": "scroll_inner_v", "tag": 0, "z": 0, "x": 94.0000, "y": 55.0000, "w": 360.0000, "h": 260.0000, "clip_x": 30.0000, "clip_y": 47.0000, "clip_w": 420.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0},
+        {"id": "inner_row_0", "tag": 0, "z": 0, "x": 100.0000, "y": -59.5000, "w": 348.0000, "h": 80.0000, "clip_x": 94.0000, "clip_y": 55.0000, "clip_w": 356.0000, "clip_h": 232.0000, "clipped": true, "text_lines": 0},
+        {"id": "inner_row_1", "tag": 0, "z": 0, "x": 100.0000, "y": 28.5000, "w": 348.0000, "h": 80.0000, "clip_x": 94.0000, "clip_y": 55.0000, "clip_w": 356.0000, "clip_h": 232.0000, "clipped": true, "text_lines": 0},
+        {"id": "inner_row_2", "tag": 0, "z": 0, "x": 100.0000, "y": 116.5000, "w": 348.0000, "h": 80.0000, "clip_x": 94.0000, "clip_y": 55.0000, "clip_w": 356.0000, "clip_h": 232.0000, "clipped": true, "text_lines": 0},
+        {"id": "inner_row_3", "tag": 0, "z": 0, "x": 100.0000, "y": 204.5000, "w": 348.0000, "h": 80.0000, "clip_x": 94.0000, "clip_y": 55.0000, "clip_w": 356.0000, "clip_h": 232.0000, "clipped": true, "text_lines": 0},
+        {"id": "scroll_offscreen_clip", "tag": 0, "z": 0, "x": 30.0000, "y": 299.0000, "w": 200.0000, "h": 100.0000, "clip_x": 20.0000, "clip_y": 20.0000, "clip_w": 480.0000, "clip_h": 300.0000, "clipped": true, "text_lines": 0},
+        {"id": "offscreen_child", "tag": 0, "z": 0, "x": 30.0000, "y": 289.0000, "w": 150.0000, "h": 40.0000, "clip_x": 30.0000, "clip_y": 299.0000, "clip_w": 200.0000, "clip_h": 21.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "scroll_10_regions_clay_boundary",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 640.0000, "h": 500.0000},
+      "clip_containers_declared": 10,
+      "clay_scroll_slots_used": 10,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 500.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_outer_0", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 92.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_inner_0", "tag": 0, "z": 0, "x": 0.0000, "y": -10.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 92.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_leaf_0", "tag": 0, "z": 0, "x": 0.0000, "y": -15.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 300.0000, "clip_h": 70.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_outer_1", "tag": 0, "z": 0, "x": 0.0000, "y": 96.0000, "w": 640.0000, "h": 92.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_inner_1", "tag": 0, "z": 0, "x": 0.0000, "y": 84.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 96.0000, "clip_w": 640.0000, "clip_h": 92.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_leaf_1", "tag": 0, "z": 0, "x": 0.0000, "y": 77.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 96.0000, "clip_w": 300.0000, "clip_h": 68.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_outer_2", "tag": 0, "z": 0, "x": 0.0000, "y": 192.0000, "w": 640.0000, "h": 92.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_inner_2", "tag": 0, "z": 0, "x": 0.0000, "y": 178.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 192.0000, "clip_w": 640.0000, "clip_h": 92.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_leaf_2", "tag": 0, "z": 0, "x": 0.0000, "y": 169.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 192.0000, "clip_w": 300.0000, "clip_h": 66.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_outer_3", "tag": 0, "z": 0, "x": 0.0000, "y": 288.0000, "w": 640.0000, "h": 92.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_inner_3", "tag": 0, "z": 0, "x": 0.0000, "y": 272.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 288.0000, "clip_w": 640.0000, "clip_h": 92.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_leaf_3", "tag": 0, "z": 0, "x": 0.0000, "y": 261.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 288.0000, "clip_w": 300.0000, "clip_h": 64.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_outer_4", "tag": 0, "z": 0, "x": 0.0000, "y": 384.0000, "w": 640.0000, "h": 92.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 500.0000, "clipped": false, "text_lines": 0},
+        {"id": "sc_inner_4", "tag": 0, "z": 0, "x": 0.0000, "y": 366.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 384.0000, "clip_w": 640.0000, "clip_h": 92.0000, "clipped": true, "text_lines": 0},
+        {"id": "sc_leaf_4", "tag": 0, "z": 0, "x": 0.0000, "y": 353.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 384.0000, "clip_w": 300.0000, "clip_h": 62.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "scroll_12_regions_past_clay_cap",
+      "category": "nested_scroll",
+      "clay_compat": false,
+      "divergence_reason": "clay_0.14_hardcoded_10_scroll_limit: unmodified Clay 0.14 drops scroll offsets on clip containers #11 and #12 (scrollContainerDatas capacity is hardcoded to 10); layout0 must honor all 12 scroll offsets.",
+      "viewport": {"w": 640.0000, "h": 620.0000},
+      "clip_containers_declared": 12,
+      "clay_scroll_slots_used": 10,
+      "clay_errored": true,
+      "clay_error": "clay: Clay attempted to make an out of bounds array access. This is an internal error and is likely a bug.",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 620.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_outer_0", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_0", "tag": 0, "z": 0, "x": 0.0000, "y": -10.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_0", "tag": 0, "z": 0, "x": 0.0000, "y": -15.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 300.0000, "clip_h": 70.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_outer_1", "tag": 0, "z": 0, "x": 0.0000, "y": 100.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_1", "tag": 0, "z": 0, "x": 0.0000, "y": 88.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 100.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_1", "tag": 0, "z": 0, "x": 0.0000, "y": 81.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 100.0000, "clip_w": 300.0000, "clip_h": 68.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_outer_2", "tag": 0, "z": 0, "x": 0.0000, "y": 200.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_2", "tag": 0, "z": 0, "x": 0.0000, "y": 186.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 200.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_2", "tag": 0, "z": 0, "x": 0.0000, "y": 177.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 200.0000, "clip_w": 300.0000, "clip_h": 66.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_outer_3", "tag": 0, "z": 0, "x": 0.0000, "y": 300.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_3", "tag": 0, "z": 0, "x": 0.0000, "y": 284.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 300.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_3", "tag": 0, "z": 0, "x": 0.0000, "y": 273.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 300.0000, "clip_w": 300.0000, "clip_h": 64.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_outer_4", "tag": 0, "z": 0, "x": 0.0000, "y": 400.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_4", "tag": 0, "z": 0, "x": 0.0000, "y": 382.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 400.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_4", "tag": 0, "z": 0, "x": 0.0000, "y": 369.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 400.0000, "clip_w": 300.0000, "clip_h": 62.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_outer_5", "tag": 0, "z": 0, "x": 0.0000, "y": 500.0000, "w": 640.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 620.0000, "clipped": false, "text_lines": 0},
+        {"id": "c12_inner_5", "tag": 0, "z": 0, "x": 0.0000, "y": 500.0000, "w": 300.0000, "h": 80.0000, "clip_x": 0.0000, "clip_y": 500.0000, "clip_w": 640.0000, "clip_h": 96.0000, "clipped": true, "text_lines": 0},
+        {"id": "c12_leaf_5", "tag": 0, "z": 0, "x": 0.0000, "y": 500.0000, "w": 120.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 500.0000, "clip_w": 300.0000, "clip_h": 80.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "scroll_reposition_frame_zero",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 400.0000, "h": 300.0000},
+      "clip_containers_declared": 1,
+      "clay_scroll_slots_used": 1,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 400.0000, "h": 300.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "scroller", "tag": 0, "z": 0, "x": 12.0000, "y": 12.0000, "w": 376.0000, "h": 276.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "item_0", "tag": 0, "z": 0, "x": 20.0000, "y": 20.0000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_1", "tag": 0, "z": 0, "x": 20.0000, "y": 78.0000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_2", "tag": 0, "z": 0, "x": 20.0000, "y": 136.0000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_3", "tag": 0, "z": 0, "x": 20.0000, "y": 194.0000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_4", "tag": 0, "z": 0, "x": 20.0000, "y": 252.0000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "scroll_reposition_frame_fractional",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 400.0000, "h": 300.0000},
+      "clip_containers_declared": 1,
+      "clay_scroll_slots_used": 1,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 400.0000, "h": 300.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "scroller", "tag": 0, "z": 0, "x": 12.0000, "y": 12.0000, "w": 376.0000, "h": 276.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 300.0000, "clipped": false, "text_lines": 0},
+        {"id": "item_0", "tag": 0, "z": 0, "x": 20.0000, "y": -53.5000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_1", "tag": 0, "z": 0, "x": 20.0000, "y": 4.5000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_2", "tag": 0, "z": 0, "x": 20.0000, "y": 62.5000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_3", "tag": 0, "z": 0, "x": 20.0000, "y": 120.5000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0},
+        {"id": "item_4", "tag": 0, "z": 0, "x": 20.0000, "y": 178.5000, "w": 360.0000, "h": 52.0000, "clip_x": 12.0000, "clip_y": 12.0000, "clip_w": 376.0000, "clip_h": 276.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "popover_root_vs_within_basic",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 500.0000, "h": 340.0000},
+      "clip_containers_declared": 1,
+      "clay_scroll_slots_used": 1,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 500.0000, "h": 340.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 340.0000, "clipped": false, "text_lines": 0},
+        {"id": "clipped_panel", "tag": 0, "z": 0, "x": 24.0000, "y": 24.0000, "w": 240.0000, "h": 160.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 340.0000, "clipped": false, "text_lines": 0},
+        {"id": "anchor_card", "tag": 0, "z": 0, "x": 36.0000, "y": 36.0000, "w": 160.0000, "h": 64.0000, "clip_x": 24.0000, "clip_y": 24.0000, "clip_w": 240.0000, "clip_h": 160.0000, "clipped": true, "text_lines": 0},
+        {"id": "within_popover", "tag": 0, "z": 1, "x": 54.0000, "y": 50.0000, "w": 140.0000, "h": 48.0000, "clip_x": 24.0000, "clip_y": 24.0000, "clip_w": 240.0000, "clip_h": 160.0000, "clipped": true, "text_lines": 0},
+        {"id": "root_overlay", "tag": 0, "z": 2, "x": 280.0000, "y": 60.0000, "w": 180.0000, "h": 90.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 500.0000, "clip_h": 340.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "popover_within_nested_scroll",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 600.0000, "h": 400.0000},
+      "clip_containers_declared": 2,
+      "clay_scroll_slots_used": 2,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 600.0000, "h": 400.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "outer_scroll", "tag": 0, "z": 0, "x": 16.0000, "y": 16.0000, "w": 460.0000, "h": 300.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 600.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "outer_pad_box", "tag": 0, "z": 0, "x": 26.0000, "y": -4.0000, "w": 440.0000, "h": 50.0000, "clip_x": 16.0000, "clip_y": 16.0000, "clip_w": 460.0000, "clip_h": 300.0000, "clipped": true, "text_lines": 0},
+        {"id": "inner_scroll", "tag": 0, "z": 0, "x": 26.0000, "y": 46.0000, "w": 380.0000, "h": 240.0000, "clip_x": 16.0000, "clip_y": 16.0000, "clip_w": 460.0000, "clip_h": 300.0000, "clipped": true, "text_lines": 0},
+        {"id": "row_before", "tag": 0, "z": 0, "x": 34.0000, "y": 9.0000, "w": 364.0000, "h": 70.0000, "clip_x": 26.0000, "clip_y": 46.0000, "clip_w": 380.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0},
+        {"id": "scrolled_anchor", "tag": 0, "z": 0, "x": 34.0000, "y": 89.0000, "w": 220.0000, "h": 56.0000, "clip_x": 26.0000, "clip_y": 46.0000, "clip_w": 380.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0},
+        {"id": "nested_within_popover", "tag": 0, "z": 3, "x": 50.0000, "y": 101.0000, "w": 150.0000, "h": 72.0000, "clip_x": 26.0000, "clip_y": 46.0000, "clip_w": 380.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0},
+        {"id": "nested_popover_item", "tag": 0, "z": 0, "x": 56.0000, "y": 107.0000, "w": 138.0000, "h": 24.0000, "clip_x": 26.0000, "clip_y": 46.0000, "clip_w": 380.0000, "clip_h": 240.0000, "clipped": true, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "popover_attach_points_and_target_id",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 640.0000, "h": 400.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 640.0000, "h": 400.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "trigger_btn", "tag": 0, "z": 0, "x": 40.0000, "y": 40.0000, "w": 140.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "dropdown_menu", "tag": 0, "z": 10, "x": 40.0000, "y": 80.0000, "w": 180.0000, "h": 96.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "flyout_submenu", "tag": 0, "z": 11, "x": 226.0000, "y": 80.0000, "w": 130.0000, "h": 64.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "target_card", "tag": 0, "z": 0, "x": 212.0000, "y": 40.0000, "w": 200.0000, "h": 120.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "id_attached_badge", "tag": 0, "z": 12, "x": 278.0000, "y": 86.0000, "w": 68.0000, "h": 28.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 640.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+      ]
+    },
+    {
+      "name": "text_fixed_advance_wrap_words",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 440.0000, "h": 400.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 440.0000, "h": 400.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 440.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "para_fixed_box", "tag": 0, "z": 0, "x": 16.0000, "y": 16.0000, "w": 180.0000, "h": 72.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 440.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 3},
+        {"id": "para_utf8_grow_row", "tag": 0, "z": 0, "x": 16.0000, "y": 100.0000, "w": 408.0000, "h": 48.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 440.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "icon_stub", "tag": 0, "z": 0, "x": 16.0000, "y": 100.0000, "w": 48.0000, "h": 48.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 440.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 0},
+        {"id": "para_utf8_box", "tag": 0, "z": 0, "x": 76.0000, "y": 100.0000, "w": 348.0000, "h": 48.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 440.0000, "clip_h": 400.0000, "clipped": false, "text_lines": 2}
+      ],
+      "texts": [
+        {"owner_id": "para_fixed_box", "line_count": 3, "lines": [{"text": "The quick brown fox", "w": 152.0000, "h": 20.0000}, {"text": "jumps over the lazy", "w": 152.0000, "h": 20.0000}, {"text": "dog near the river", "w": 144.0000, "h": 20.0000}]},
+        {"owner_id": "para_utf8_box", "line_count": 2, "lines": [{"text": "Café naïve résumé 日本語 音楽 tracks wrap", "w": 288.0000, "h": 20.0000}, {"text": "cleanly across UTF-8", "w": 160.0000, "h": 20.0000}]}
+      ]
+    },
+    {
+      "name": "text_wrap_modes_and_overlong_word",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 400.0000, "h": 360.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 400.0000, "h": 360.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 360.0000, "clipped": false, "text_lines": 0},
+        {"id": "wrap_newlines_box", "tag": 0, "z": 0, "x": 12.0000, "y": 12.0000, "w": 120.0000, "h": 60.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 360.0000, "clipped": false, "text_lines": 3},
+        {"id": "wrap_none_box", "tag": 0, "z": 0, "x": 12.0000, "y": 82.0000, "w": 161.0000, "h": 17.5000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 360.0000, "clipped": false, "text_lines": 1},
+        {"id": "wrap_overlong_box", "tag": 0, "z": 0, "x": 12.0000, "y": 109.5000, "w": 100.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 400.0000, "clip_h": 360.0000, "clipped": false, "text_lines": 2}
+      ],
+      "texts": [
+        {"owner_id": "wrap_newlines_box", "line_count": 3, "lines": [{"text": "first line is quite long", "w": 192.0000, "h": 20.0000}, {"text": "second", "w": 48.0000, "h": 20.0000}, {"text": "third line here", "w": 120.0000, "h": 20.0000}]},
+        {"owner_id": "wrap_none_box", "line_count": 1, "lines": [{"text": "single line never wraps", "w": 161.0000, "h": 17.5000}]},
+        {"owner_id": "wrap_overlong_box", "line_count": 2, "lines": [{"text": "supercalifragilisticexpialidocious ", "w": 280.0000, "h": 20.0000}, {"text": "tail", "w": 32.0000, "h": 20.0000}]}
+      ]
+    },
+    {
+      "name": "text_trailing_space_overhang_witness",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 200.0000, "h": 160.0000},
+      "clip_containers_declared": 0,
+      "clay_scroll_slots_used": 0,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "root", "tag": 0, "z": 0, "x": 0.0000, "y": 0.0000, "w": 200.0000, "h": 160.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 200.0000, "clip_h": 160.0000, "clipped": false, "text_lines": 0},
+        {"id": "exact_64_box", "tag": 0, "z": 0, "x": 10.0000, "y": 10.0000, "w": 64.0000, "h": 60.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 200.0000, "clip_h": 160.0000, "clipped": false, "text_lines": 3}
+      ],
+      "texts": [
+        {"owner_id": "exact_64_box", "line_count": 3, "lines": [{"text": "ab", "w": 16.0000, "h": 20.0000}, {"text": "cdefg", "w": 40.0000, "h": 20.0000}, {"text": "ijkl", "w": 32.0000, "h": 20.0000}]}
+      ]
+    },
+    {
+      "name": "retained_skin_sidecar_slots",
+      "category": "retained_sidecar",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"w": 800.0000, "h": 480.0000},
+      "clip_containers_declared": 1,
+      "clay_scroll_slots_used": 1,
+      "clay_errored": false,
+      "clay_error": "",
+      "boxes": [
+        {"id": "frame_root", "tag": 1, "z": 0, "x": 0.0000, "y": 0.0000, "w": 800.0000, "h": 480.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "top_bar", "tag": 10, "z": 0, "x": 0.0000, "y": 0.0000, "w": 800.0000, "h": 48.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "bar_brand", "tag": 11, "z": 0, "x": 16.0000, "y": 10.0000, "w": 40.0000, "h": 28.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 1},
+        {"id": "bar_spacer", "tag": 0, "z": 0, "x": 68.0000, "y": 23.5000, "w": 584.0000, "h": 1.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "bar_status", "tag": 12, "z": 0, "x": 664.0000, "y": 10.0000, "w": 120.0000, "h": 28.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "body_split", "tag": 20, "z": 0, "x": 0.0000, "y": 48.0000, "w": 800.0000, "h": 432.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "left_rail", "tag": 21, "z": 0, "x": 0.0000, "y": 48.0000, "w": 220.0000, "h": 432.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "rail_card_0", "tag": 100, "z": 0, "x": 12.0000, "y": 44.0000, "w": 196.0000, "h": 56.0000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 0},
+        {"id": "rail_card_0_slot1", "tag": 101, "z": 0, "x": 20.0000, "y": 52.0000, "w": 40.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 0},
+        {"id": "rail_card_0_slot2", "tag": 102, "z": 0, "x": 68.0000, "y": 63.2500, "w": 132.0000, "h": 17.5000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 1},
+        {"id": "rail_card_0_badge", "tag": 103, "z": 1, "x": 174.0000, "y": 50.0000, "w": 28.0000, "h": 18.0000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 0},
+        {"id": "rail_card_1", "tag": 110, "z": 0, "x": 12.0000, "y": 108.0000, "w": 196.0000, "h": 56.0000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 0},
+        {"id": "rail_card_1_slot1", "tag": 111, "z": 0, "x": 20.0000, "y": 116.0000, "w": 40.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 0},
+        {"id": "rail_card_1_slot2", "tag": 112, "z": 0, "x": 68.0000, "y": 127.2500, "w": 132.0000, "h": 17.5000, "clip_x": 0.0000, "clip_y": 48.0000, "clip_w": 220.0000, "clip_h": 432.0000, "clipped": true, "text_lines": 1},
+        {"id": "main_pane", "tag": 30, "z": 0, "x": 220.0000, "y": 48.0000, "w": 580.0000, "h": 432.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "hero_desc", "tag": 31, "z": 0, "x": 240.0000, "y": 64.0000, "w": 540.0000, "h": 60.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 2},
+        {"id": "action_row", "tag": 32, "z": 0, "x": 240.0000, "y": 136.0000, "w": 540.0000, "h": 40.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "btn_primary", "tag": 33, "z": 0, "x": 240.0000, "y": 138.0000, "w": 110.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "btn_secondary", "tag": 34, "z": 0, "x": 360.0000, "y": 138.0000, "w": 96.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0},
+        {"id": "btn_flex_fill", "tag": 35, "z": 0, "x": 466.0000, "y": 138.0000, "w": 314.0000, "h": 36.0000, "clip_x": 0.0000, "clip_y": 0.0000, "clip_w": 800.0000, "clip_h": 480.0000, "clipped": false, "text_lines": 0}
+      ],
+      "texts": [
+        {"owner_id": "bar_brand", "line_count": 1, "lines": [{"text": "MAHAF", "w": 40.0000, "h": 20.0000}]},
+        {"owner_id": "rail_card_0_slot2", "line_count": 1, "lines": [{"text": "Album Title One", "w": 105.0000, "h": 17.5000}]},
+        {"owner_id": "rail_card_1_slot2", "line_count": 1, "lines": [{"text": "Second Longer Album Name", "w": 168.0000, "h": 17.5000}]},
+        {"owner_id": "hero_desc", "line_count": 2, "lines": [{"text": "Retained fragment sidecar layout test with wrapping summary", "w": 472.0000, "h": 20.0000}, {"text": "paragraph inside a grow pane.", "w": 232.0000, "h": 20.0000}]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1157 @@
+{
+  "schema_version": 1,
+  "fixed_advance_spec": {
+    "char_advance_factor": 0.5,
+    "line_height_factor": 1.25,
+    "utf8_scalar_rule": "count bytes where (byte & 0xC0) != 0x80 (matches mahaf/gui/cbits/layout.c:fixed_width)"
+  },
+  "cases": [
+    {
+      "name": "basic_row_fixed_fit_grow",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 640, "height": 200},
+      "description": "Horizontal row with fixed, fit, and grow children, asymmetric padding, gap, and vertical centering.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 640},
+        "h": {"mode": "fixed", "value": 200},
+        "pad": [16, 20, 12, 14],
+        "gap": 10,
+        "align_x": "left",
+        "align_y": "center",
+        "children": [
+          {
+            "kind": "box",
+            "id": "fixed_left",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 120},
+            "h": {"mode": "fixed", "value": 80}
+          },
+          {
+            "kind": "box",
+            "id": "fit_mid",
+            "dir": "col",
+            "w": {"mode": "fit"},
+            "h": {"mode": "fit"},
+            "pad": [8, 8, 6, 6],
+            "gap": 4,
+            "children": [
+              {"kind": "box", "id": "fit_child_a", "w": {"mode": "fixed", "value": 90}, "h": {"mode": "fixed", "value": 24}},
+              {"kind": "box", "id": "fit_child_b", "w": {"mode": "fixed", "value": 64}, "h": {"mode": "fixed", "value": 30}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "grow_right_a",
+            "w": {"mode": "grow"},
+            "h": {"mode": "fixed", "value": 44}
+          },
+          {
+            "kind": "box",
+            "id": "grow_right_b",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "basic_col_percent_nested",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 500, "height": 400},
+      "description": "Vertical column with percent-sized rows and nested percent+grow children after padding and gap subtraction.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 500},
+        "h": {"mode": "fixed", "value": 400},
+        "pad": [10, 10, 10, 10],
+        "gap": 8,
+        "children": [
+          {
+            "kind": "box",
+            "id": "pct_top",
+            "dir": "row",
+            "w": {"mode": "grow"},
+            "h": {"mode": "percent", "value": 0.25},
+            "pad": [6, 6, 6, 6],
+            "gap": 12,
+            "children": [
+              {"kind": "box", "id": "pct_top_left", "w": {"mode": "percent", "value": 0.30}, "h": {"mode": "grow"}},
+              {"kind": "box", "id": "pct_top_right", "w": {"mode": "grow"}, "h": {"mode": "grow"}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "pct_mid",
+            "dir": "row",
+            "w": {"mode": "percent", "value": 0.75},
+            "h": {"mode": "percent", "value": 0.50},
+            "gap": 6,
+            "children": [
+              {"kind": "box", "id": "pct_mid_a", "w": {"mode": "percent", "value": 0.40}, "h": {"mode": "percent", "value": 0.60}},
+              {"kind": "box", "id": "pct_mid_b", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 50}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "pct_bot",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"}
+          }
+        ]
+      }
+    },
+    {
+      "name": "basic_alignment_matrix",
+      "category": "basic_stacks",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 600, "height": 300},
+      "description": "Tests left/center/right and top/center/bottom child alignment inside fixed row and column frames.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 600},
+        "h": {"mode": "fixed", "value": 300},
+        "gap": 12,
+        "pad": [12, 12, 12, 12],
+        "children": [
+          {
+            "kind": "box",
+            "id": "cell_center_center",
+            "dir": "row",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "align_x": "center",
+            "align_y": "center",
+            "gap": 8,
+            "children": [
+              {"kind": "box", "id": "cc_a", "w": {"mode": "fixed", "value": 40}, "h": {"mode": "fixed", "value": 30}},
+              {"kind": "box", "id": "cc_b", "w": {"mode": "fixed", "value": 50}, "h": {"mode": "fixed", "value": 60}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "cell_right_bottom",
+            "dir": "col",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "align_x": "right",
+            "align_y": "bottom",
+            "gap": 6,
+            "children": [
+              {"kind": "box", "id": "rb_a", "w": {"mode": "fixed", "value": 70}, "h": {"mode": "fixed", "value": 24}},
+              {"kind": "box", "id": "rb_b", "w": {"mode": "fixed", "value": 45}, "h": {"mode": "fixed", "value": 36}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "cell_left_top",
+            "dir": "col",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "align_x": "left",
+            "align_y": "top",
+            "pad": [5, 7, 9, 11],
+            "children": [
+              {"kind": "box", "id": "lt_a", "w": {"mode": "fixed", "value": 60}, "h": {"mode": "fixed", "value": 28}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "waterfill_grow_multipass_saturation",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 560, "height": 120},
+      "description": "Four grow siblings with staggered base widths (20, 55, 95, 130) and distinct max caps (70, 115, unbounded, 150) forcing all three capped items to saturate across 3+ Clay water-filling passes.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 560},
+        "h": {"mode": "fixed", "value": 120},
+        "pad": [10, 10, 10, 10],
+        "gap": 10,
+        "children": [
+          {
+            "kind": "box",
+            "id": "wf_a",
+            "w": {"mode": "grow", "min": 20, "max": 70},
+            "h": {"mode": "fixed", "value": 40},
+            "children": [
+              {"kind": "box", "id": "wf_a_in", "w": {"mode": "fixed", "value": 20}, "h": {"mode": "fixed", "value": 20}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "wf_b",
+            "w": {"mode": "grow", "min": 55, "max": 115},
+            "h": {"mode": "fixed", "value": 40},
+            "children": [
+              {"kind": "box", "id": "wf_b_in", "w": {"mode": "fixed", "value": 55}, "h": {"mode": "fixed", "value": 20}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "wf_c",
+            "w": {"mode": "grow", "min": 95, "max": 0},
+            "h": {"mode": "fixed", "value": 40},
+            "children": [
+              {"kind": "box", "id": "wf_c_in", "w": {"mode": "fixed", "value": 95}, "h": {"mode": "fixed", "value": 20}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "wf_d",
+            "w": {"mode": "grow", "min": 130, "max": 150},
+            "h": {"mode": "fixed", "value": 40},
+            "children": [
+              {"kind": "box", "id": "wf_d_in", "w": {"mode": "fixed", "value": 130}, "h": {"mode": "fixed", "value": 20}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "waterfill_shrink_multipass_clamping",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 320, "height": 180},
+      "description": "Four overflowing fit/grow siblings (initial widths 192, 160, 128, 100 = 580px into 280px inner width) with staggered min floors (95, 60, 20, 100) forcing 5-pass reverse water-filling.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 320},
+        "h": {"mode": "fixed", "value": 180},
+        "pad": [5, 5, 10, 10],
+        "gap": 10,
+        "children": [
+          {
+            "kind": "box",
+            "id": "sh_a",
+            "dir": "col",
+            "w": {"mode": "fit", "min": 95, "max": 0},
+            "h": {"mode": "fit"},
+            "children": [
+              {"kind": "text", "text": "aaa bbb ccc ddd eee fffg", "font_size": 16, "wrap": "words"}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "sh_b",
+            "dir": "col",
+            "w": {"mode": "fit", "min": 60, "max": 0},
+            "h": {"mode": "fit"},
+            "children": [
+              {"kind": "text", "text": "aaa bbb ccc ddd eeef", "font_size": 16, "wrap": "words"}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "sh_c",
+            "dir": "col",
+            "w": {"mode": "fit", "min": 20, "max": 0},
+            "h": {"mode": "fit"},
+            "children": [
+              {"kind": "text", "text": "aaa bbb ccc dddf", "font_size": 16, "wrap": "words"}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "sh_d",
+            "dir": "col",
+            "w": {"mode": "fit", "min": 100, "max": 0},
+            "h": {"mode": "fit"},
+            "children": [
+              {"kind": "text", "text": "aaa bbb cccf", "font_size": 16, "wrap": "words"}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "waterfill_vertical_mixed_min_max",
+      "category": "waterfill",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 260, "height": 420},
+      "description": "Vertical water-filling with grow, fit, fixed, and percent siblings and explicit min/max bounds on both axes.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 260},
+        "h": {"mode": "fixed", "value": 420},
+        "pad": [12, 12, 12, 12],
+        "gap": 8,
+        "children": [
+          {"kind": "box", "id": "v_header", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 48}},
+          {"kind": "box", "id": "v_grow_cap", "w": {"mode": "grow", "min": 40, "max": 180}, "h": {"mode": "grow", "min": 30, "max": 90}},
+          {"kind": "box", "id": "v_grow_mid", "w": {"mode": "grow"}, "h": {"mode": "grow", "min": 60, "max": 150}},
+          {"kind": "box", "id": "v_grow_free", "w": {"mode": "grow"}, "h": {"mode": "grow", "min": 20, "max": 0}},
+          {"kind": "box", "id": "v_pct_foot", "w": {"mode": "percent", "value": 0.50}, "h": {"mode": "percent", "value": 0.15}}
+        ]
+      }
+    },
+    {
+      "name": "mahaf_whole_vs_yield_sizing",
+      "category": "mahaf_sizing",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 260, "height": 100},
+      "description": "Exercises mahaf probe_clay_close overrides: PROBE_WHOLE refuses compression below measured width; PROBE_YIELD yields down to 0 despite wide inner child.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 260},
+        "h": {"mode": "fixed", "value": 100},
+        "pad": [8, 8, 8, 8],
+        "gap": 8,
+        "align_y": "center",
+        "children": [
+          {
+            "kind": "box",
+            "id": "whole_badge",
+            "dir": "row",
+            "w": {"mode": "whole"},
+            "h": {"mode": "fixed", "value": 36},
+            "pad": [6, 6, 4, 4],
+            "children": [
+              {"kind": "box", "id": "whole_inner", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 24}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "yield_title",
+            "dir": "row",
+            "w": {"mode": "yield"},
+            "h": {"mode": "fixed", "value": 36},
+            "clip": {"x": true, "y": false, "offset_x": 0, "offset_y": 0},
+            "children": [
+              {"kind": "box", "id": "yield_wide_content", "w": {"mode": "fixed", "value": 220}, "h": {"mode": "fixed", "value": 24}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "fixed_action",
+            "w": {"mode": "fixed", "value": 64},
+            "h": {"mode": "fixed", "value": 36}
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested_scroll_3_deep_clip_intersect",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 600, "height": 400},
+      "description": "Three nested scroll containers (V -> H -> V) plus a partially/fully clipped sibling to test compound scroll offsets and effective clip-rect intersection.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 600},
+        "h": {"mode": "fixed", "value": 400},
+        "pad": [20, 20, 20, 20],
+        "children": [
+          {
+            "kind": "box",
+            "id": "scroll_outer",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 480},
+            "h": {"mode": "fixed", "value": 300},
+            "pad": [10, 10, 10, 10],
+            "gap": 12,
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -35},
+            "children": [
+              {"kind": "box", "id": "outer_top_spacer", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 40}},
+              {
+                "kind": "box",
+                "id": "scroll_mid_h",
+                "dir": "row",
+                "w": {"mode": "fixed", "value": 420},
+                "h": {"mode": "fixed", "value": 240},
+                "pad": [8, 8, 8, 8],
+                "gap": 16,
+                "clip": {"x": true, "y": false, "offset_x": -60, "offset_y": 0},
+                "children": [
+                  {"kind": "box", "id": "mid_left_card", "w": {"mode": "fixed", "value": 100}, "h": {"mode": "fixed", "value": 180}},
+                  {
+                    "kind": "box",
+                    "id": "scroll_inner_v",
+                    "dir": "col",
+                    "w": {"mode": "fixed", "value": 360},
+                    "h": {"mode": "fixed", "value": 260},
+                    "pad": [6, 6, 6, 6],
+                    "gap": 8,
+                    "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -120.5},
+                    "children": [
+                      {"kind": "box", "id": "inner_row_0", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 80}},
+                      {"kind": "box", "id": "inner_row_1", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 80}},
+                      {"kind": "box", "id": "inner_row_2", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 80}},
+                      {"kind": "box", "id": "inner_row_3", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 80}}
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "scroll_offscreen_clip",
+                "dir": "col",
+                "w": {"mode": "fixed", "value": 200},
+                "h": {"mode": "fixed", "value": 100},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -10},
+                "children": [
+                  {"kind": "box", "id": "offscreen_child", "w": {"mode": "fixed", "value": 150}, "h": {"mode": "fixed", "value": 40}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "scroll_10_regions_clay_boundary",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 640, "height": 500},
+      "description": "Exactly 10 scroll containers (5 outer x 2 nested) with distinct non-zero offsets, exercising Clay 0.14's exact PROBE_SCENE_CLIPS=10 boundary.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 640},
+        "h": {"mode": "fixed", "value": 500},
+        "gap": 4,
+        "children": [
+          {
+            "kind": "box", "id": "sc_outer_0", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 92},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -10},
+            "children": [
+              {
+                "kind": "box", "id": "sc_inner_0", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -5},
+                "children": [{"kind": "box", "id": "sc_leaf_0", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "sc_outer_1", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 92},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -12},
+            "children": [
+              {
+                "kind": "box", "id": "sc_inner_1", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -7},
+                "children": [{"kind": "box", "id": "sc_leaf_1", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "sc_outer_2", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 92},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -14},
+            "children": [
+              {
+                "kind": "box", "id": "sc_inner_2", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -9},
+                "children": [{"kind": "box", "id": "sc_leaf_2", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "sc_outer_3", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 92},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -16},
+            "children": [
+              {
+                "kind": "box", "id": "sc_inner_3", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -11},
+                "children": [{"kind": "box", "id": "sc_leaf_3", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "sc_outer_4", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 92},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -18},
+            "children": [
+              {
+                "kind": "box", "id": "sc_inner_4", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -13},
+                "children": [{"kind": "box", "id": "sc_leaf_4", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "scroll_12_regions_past_clay_cap",
+      "category": "nested_scroll",
+      "clay_compat": false,
+      "divergence_reason": "clay_0.14_hardcoded_10_scroll_limit: unmodified Clay 0.14 drops scroll offsets on clip containers #11 and #12 (scrollContainerDatas capacity is hardcoded to 10); layout0 must honor all 12 scroll offsets.",
+      "viewport": {"width": 640, "height": 620},
+      "description": "12 clip/scroll containers (6 outer x 2 nested) with non-zero scroll offsets; captures Clay 0.14 truncation witness vs layout0 full-scroll expectation.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 640},
+        "h": {"mode": "fixed", "value": 620},
+        "gap": 4,
+        "children": [
+          {
+            "kind": "box", "id": "c12_outer_0", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -10},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_0", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -5},
+                "children": [{"kind": "box", "id": "c12_leaf_0", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "c12_outer_1", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -12},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_1", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -7},
+                "children": [{"kind": "box", "id": "c12_leaf_1", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "c12_outer_2", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -14},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_2", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -9},
+                "children": [{"kind": "box", "id": "c12_leaf_2", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "c12_outer_3", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -16},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_3", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -11},
+                "children": [{"kind": "box", "id": "c12_leaf_3", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "c12_outer_4", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -18},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_4", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -13},
+                "children": [{"kind": "box", "id": "c12_leaf_4", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          },
+          {
+            "kind": "box", "id": "c12_outer_5", "dir": "row", "w": {"mode": "fixed", "value": 640}, "h": {"mode": "fixed", "value": 96},
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -20},
+            "children": [
+              {
+                "kind": "box", "id": "c12_inner_5", "dir": "col", "w": {"mode": "fixed", "value": 300}, "h": {"mode": "fixed", "value": 80},
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -15},
+                "children": [{"kind": "box", "id": "c12_leaf_5", "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 40}}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "scroll_reposition_frame_zero",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 400, "height": 300},
+      "description": "Baseline un-scrolled frame paired with scroll_reposition_frame_fractional to verify exact scroll shift invariance.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 400},
+        "h": {"mode": "fixed", "value": 300},
+        "pad": [12, 12, 12, 12],
+        "children": [
+          {
+            "kind": "box",
+            "id": "scroller",
+            "dir": "col",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "pad": [8, 8, 8, 8],
+            "gap": 6,
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": 0},
+            "children": [
+              {"kind": "box", "id": "item_0", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_1", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_2", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_3", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_4", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "scroll_reposition_frame_fractional",
+      "category": "nested_scroll",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 400, "height": 300},
+      "description": "Fractional scroll offset (-73.5px) on the identical tree as scroll_reposition_frame_zero (mahaf probe_clay_reposition parity).",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 400},
+        "h": {"mode": "fixed", "value": 300},
+        "pad": [12, 12, 12, 12],
+        "children": [
+          {
+            "kind": "box",
+            "id": "scroller",
+            "dir": "col",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "pad": [8, 8, 8, 8],
+            "gap": 6,
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -73.5},
+            "children": [
+              {"kind": "box", "id": "item_0", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_1", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_2", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_3", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}},
+              {"kind": "box", "id": "item_4", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 52}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "popover_root_vs_within_basic",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 500, "height": 340},
+      "description": "Compares root-attached floating overlay (escapes clip) vs mahaf within-style parent-attached popover (inherits parent clip).",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 500},
+        "h": {"mode": "fixed", "value": 340},
+        "pad": [24, 24, 24, 24],
+        "children": [
+          {
+            "kind": "box",
+            "id": "clipped_panel",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 240},
+            "h": {"mode": "fixed", "value": 160},
+            "pad": [12, 12, 12, 12],
+            "clip": {"x": true, "y": true, "offset_x": 0, "offset_y": 0},
+            "children": [
+              {
+                "kind": "box",
+                "id": "anchor_card",
+                "dir": "row",
+                "w": {"mode": "fixed", "value": 160},
+                "h": {"mode": "fixed", "value": 64},
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "within_popover",
+                    "w": {"mode": "fixed", "value": 140},
+                    "h": {"mode": "fixed", "value": 48},
+                    "floating": {
+                      "attach_to": "parent",
+                      "clip_to": "parent",
+                      "z": 1,
+                      "offset_x": 18,
+                      "offset_y": 14,
+                      "attach_elem": "lt",
+                      "attach_parent": "lt"
+                    }
+                  },
+                  {
+                    "kind": "box",
+                    "id": "root_overlay",
+                    "w": {"mode": "fixed", "value": 180},
+                    "h": {"mode": "fixed", "value": 90},
+                    "floating": {
+                      "attach_to": "root",
+                      "clip_to": "none",
+                      "z": 2,
+                      "offset_x": 280,
+                      "offset_y": 60,
+                      "attach_elem": "lt",
+                      "attach_parent": "lt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "popover_within_nested_scroll",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 600, "height": 400},
+      "description": "mahaf within popover anchored inside two nested scroll containers: validates single scroll application (no double subtraction) and intersected ancestor clip chain.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 600},
+        "h": {"mode": "fixed", "value": 400},
+        "pad": [16, 16, 16, 16],
+        "children": [
+          {
+            "kind": "box",
+            "id": "outer_scroll",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 460},
+            "h": {"mode": "fixed", "value": 300},
+            "pad": [10, 10, 10, 10],
+            "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -30},
+            "children": [
+              {"kind": "box", "id": "outer_pad_box", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 50}},
+              {
+                "kind": "box",
+                "id": "inner_scroll",
+                "dir": "col",
+                "w": {"mode": "fixed", "value": 380},
+                "h": {"mode": "fixed", "value": 240},
+                "pad": [8, 8, 8, 8],
+                "gap": 10,
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -45},
+                "children": [
+                  {"kind": "box", "id": "row_before", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 70}},
+                  {
+                    "kind": "box",
+                    "id": "scrolled_anchor",
+                    "dir": "row",
+                    "w": {"mode": "fixed", "value": 220},
+                    "h": {"mode": "fixed", "value": 56},
+                    "children": [
+                      {
+                        "kind": "box",
+                        "id": "nested_within_popover",
+                        "dir": "col",
+                        "w": {"mode": "fixed", "value": 150},
+                        "h": {"mode": "fixed", "value": 72},
+                        "pad": [6, 6, 6, 6],
+                        "floating": {
+                          "attach_to": "parent",
+                          "clip_to": "parent",
+                          "z": 3,
+                          "offset_x": 16,
+                          "offset_y": 12,
+                          "attach_elem": "lt",
+                          "attach_parent": "lt"
+                        },
+                        "children": [
+                          {"kind": "box", "id": "nested_popover_item", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 24}}
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "popover_attach_points_and_target_id",
+      "category": "within_popover",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 640, "height": 400},
+      "description": "Exercises CLAY_ATTACH_TO_ELEMENT_WITH_ID, dropdown/flyout/center attachPoints combinations, and floating expand.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "row",
+        "w": {"mode": "fixed", "value": 640},
+        "h": {"mode": "fixed", "value": 400},
+        "pad": [40, 40, 40, 40],
+        "gap": 32,
+        "children": [
+          {
+            "kind": "box",
+            "id": "trigger_btn",
+            "w": {"mode": "fixed", "value": 140},
+            "h": {"mode": "fixed", "value": 36},
+            "children": [
+              {
+                "kind": "box",
+                "id": "dropdown_menu",
+                "dir": "col",
+                "w": {"mode": "fixed", "value": 180},
+                "h": {"mode": "fixed", "value": 96},
+                "floating": {
+                  "attach_to": "parent",
+                  "clip_to": "none",
+                  "z": 10,
+                  "offset_x": 0,
+                  "offset_y": 4,
+                  "attach_elem": "lt",
+                  "attach_parent": "lb"
+                },
+                "children": [
+                  {
+                    "kind": "box",
+                    "id": "flyout_submenu",
+                    "w": {"mode": "fixed", "value": 130},
+                    "h": {"mode": "fixed", "value": 64},
+                    "floating": {
+                      "attach_to": "parent",
+                      "clip_to": "none",
+                      "z": 11,
+                      "offset_x": 6,
+                      "offset_y": 0,
+                      "attach_elem": "lt",
+                      "attach_parent": "rt"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "target_card",
+            "w": {"mode": "fixed", "value": 200},
+            "h": {"mode": "fixed", "value": 120}
+          },
+          {
+            "kind": "box",
+            "id": "id_attached_badge",
+            "w": {"mode": "fixed", "value": 60},
+            "h": {"mode": "fixed", "value": 24},
+            "floating": {
+              "attach_to": "id",
+              "parent_id": "target_card",
+              "clip_to": "none",
+              "z": 12,
+              "offset_x": 0,
+              "offset_y": 0,
+              "attach_elem": "cc",
+              "attach_parent": "cc",
+              "expand_w": 4,
+              "expand_h": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "text_fixed_advance_wrap_words",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 440, "height": 400},
+      "description": "Fixed-advance (0.5*fontSize/codepoint, 1.25*fontSize lineHeight) multi-line word wrapping across ASCII and multi-byte UTF-8 with fit-content height expansion.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 440},
+        "h": {"mode": "fixed", "value": 400},
+        "pad": [16, 16, 16, 16],
+        "gap": 12,
+        "children": [
+          {
+            "kind": "box",
+            "id": "para_fixed_box",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 180},
+            "h": {"mode": "fit"},
+            "pad": [8, 8, 6, 6],
+            "children": [
+              {
+                "kind": "text",
+                "text": "The quick brown fox jumps over the lazy dog near the river",
+                "font_size": 16,
+                "wrap": "words"
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "para_utf8_grow_row",
+            "dir": "row",
+            "w": {"mode": "grow"},
+            "h": {"mode": "fit"},
+            "gap": 12,
+            "children": [
+              {"kind": "box", "id": "icon_stub", "w": {"mode": "fixed", "value": 48}, "h": {"mode": "fixed", "value": 48}},
+              {
+                "kind": "box",
+                "id": "para_utf8_box",
+                "dir": "col",
+                "w": {"mode": "grow"},
+                "h": {"mode": "fit"},
+                "pad": [6, 6, 4, 4],
+                "children": [
+                  {
+                    "kind": "text",
+                    "text": "Caf\u00e9 na\u00efve r\u00e9sum\u00e9 \u65e5\u672c\u8a9e \u97f3\u697d tracks wrap cleanly across UTF-8",
+                    "font_size": 16,
+                    "wrap": "words"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text_wrap_modes_and_overlong_word",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 400, "height": 360},
+      "description": "Compares CLAY_TEXT_WRAP_WORDS, CLAY_TEXT_WRAP_NEWLINES, CLAY_TEXT_WRAP_NONE, and an unbreakable overlong token.",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 400},
+        "h": {"mode": "fixed", "value": 360},
+        "pad": [12, 12, 12, 12],
+        "gap": 10,
+        "children": [
+          {
+            "kind": "box",
+            "id": "wrap_newlines_box",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 120},
+            "h": {"mode": "fit"},
+            "children": [
+              {
+                "kind": "text",
+                "text": "first line is quite long\nsecond\nthird line here",
+                "font_size": 16,
+                "wrap": "newlines"
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "wrap_none_box",
+            "dir": "col",
+            "w": {"mode": "fit"},
+            "h": {"mode": "fit"},
+            "children": [
+              {
+                "kind": "text",
+                "text": "single line never wraps",
+                "font_size": 14,
+                "wrap": "none"
+              }
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "wrap_overlong_box",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 100},
+            "h": {"mode": "fit"},
+            "children": [
+              {
+                "kind": "text",
+                "text": "supercalifragilisticexpialidocious tail",
+                "font_size": 16,
+                "wrap": "words"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "text_trailing_space_overhang_witness",
+      "category": "text_wrap",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 200, "height": 160},
+      "description": "Exact boundary where 'ab cdefg' (64px drawn) fits a 64px box while 'ab cdefg ' (72px with trailing space) overflows: unmodified Clay 0.14 (mahaf) wraps 'cdefg' onto line 2 (3 lines total), whereas tray's clay.h patch allows trailing-space overhang (2 lines).",
+      "root": {
+        "kind": "box",
+        "id": "root",
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 200},
+        "h": {"mode": "fixed", "value": 160},
+        "pad": [10, 10, 10, 10],
+        "children": [
+          {
+            "kind": "box",
+            "id": "exact_64_box",
+            "dir": "col",
+            "w": {"mode": "fixed", "value": 64},
+            "h": {"mode": "fit"},
+            "children": [
+              {
+                "kind": "text",
+                "text": "ab cdefg ijkl",
+                "font_size": 16,
+                "wrap": "words"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "retained_skin_sidecar_slots",
+      "category": "retained_sidecar",
+      "clay_compat": true,
+      "divergence_reason": "",
+      "viewport": {"width": 800, "height": 480},
+      "description": "Models mahaf retained fragment + parallel skin-sidecar tagged component/slot boxes with row-center / col-top alignment, clipped scroll rail, and within badge.",
+      "root": {
+        "kind": "box",
+        "id": "frame_root",
+        "tag": 1,
+        "dir": "col",
+        "w": {"mode": "fixed", "value": 800},
+        "h": {"mode": "fixed", "value": 480},
+        "children": [
+          {
+            "kind": "box",
+            "id": "top_bar",
+            "tag": 10,
+            "dir": "row",
+            "w": {"mode": "grow"},
+            "h": {"mode": "fixed", "value": 48},
+            "pad": [16, 16, 8, 8],
+            "gap": 12,
+            "align_y": "center",
+            "children": [
+              {"kind": "box", "id": "bar_brand", "tag": 11, "w": {"mode": "whole"}, "h": {"mode": "fixed", "value": 28},
+                "children": [{"kind": "text", "text": "MAHAF", "font_size": 16, "wrap": "none"}]},
+              {"kind": "box", "id": "bar_spacer", "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 1}},
+              {"kind": "box", "id": "bar_status", "tag": 12, "w": {"mode": "fixed", "value": 120}, "h": {"mode": "fixed", "value": 28}}
+            ]
+          },
+          {
+            "kind": "box",
+            "id": "body_split",
+            "tag": 20,
+            "dir": "row",
+            "w": {"mode": "grow"},
+            "h": {"mode": "grow"},
+            "align_y": "top",
+            "children": [
+              {
+                "kind": "box",
+                "id": "left_rail",
+                "tag": 21,
+                "dir": "col",
+                "w": {"mode": "fixed", "value": 220},
+                "h": {"mode": "grow"},
+                "pad": [12, 12, 12, 12],
+                "gap": 8,
+                "clip": {"x": false, "y": true, "offset_x": 0, "offset_y": -16},
+                "children": [
+                  {
+                    "kind": "box", "id": "rail_card_0", "tag": 100, "dir": "row",
+                    "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 56},
+                    "pad": [8, 8, 6, 6], "gap": 8, "align_y": "center",
+                    "children": [
+                      {"kind": "box", "id": "rail_card_0_slot1", "tag": 101, "w": {"mode": "fixed", "value": 40}, "h": {"mode": "fixed", "value": 40}},
+                      {"kind": "box", "id": "rail_card_0_slot2", "tag": 102, "w": {"mode": "yield"}, "h": {"mode": "fit"},
+                        "children": [{"kind": "text", "text": "Album Title One", "font_size": 14, "wrap": "none"}]},
+                      {
+                        "kind": "box", "id": "rail_card_0_badge", "tag": 103,
+                        "w": {"mode": "fixed", "value": 28}, "h": {"mode": "fixed", "value": 18},
+                        "floating": {
+                          "attach_to": "parent", "clip_to": "parent", "z": 1,
+                          "offset_x": -6, "offset_y": 6,
+                          "attach_elem": "rt", "attach_parent": "rt"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "box", "id": "rail_card_1", "tag": 110, "dir": "row",
+                    "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 56},
+                    "pad": [8, 8, 6, 6], "gap": 8, "align_y": "center",
+                    "children": [
+                      {"kind": "box", "id": "rail_card_1_slot1", "tag": 111, "w": {"mode": "fixed", "value": 40}, "h": {"mode": "fixed", "value": 40}},
+                      {"kind": "box", "id": "rail_card_1_slot2", "tag": 112, "w": {"mode": "yield"}, "h": {"mode": "fit"},
+                        "children": [{"kind": "text", "text": "Second Longer Album Name", "font_size": 14, "wrap": "none"}]}
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "box",
+                "id": "main_pane",
+                "tag": 30,
+                "dir": "col",
+                "w": {"mode": "grow"},
+                "h": {"mode": "grow"},
+                "pad": [20, 20, 16, 16],
+                "gap": 12,
+                "children": [
+                  {
+                    "kind": "box", "id": "hero_desc", "tag": 31, "dir": "col",
+                    "w": {"mode": "grow"}, "h": {"mode": "fit"}, "pad": [12, 12, 10, 10],
+                    "children": [
+                      {"kind": "text", "text": "Retained fragment sidecar layout test with wrapping summary paragraph inside a grow pane.", "font_size": 16, "wrap": "words"}
+                    ]
+                  },
+                  {
+                    "kind": "box", "id": "action_row", "tag": 32, "dir": "row",
+                    "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 40},
+                    "gap": 10, "align_y": "center",
+                    "children": [
+                      {"kind": "box", "id": "btn_primary", "tag": 33, "w": {"mode": "fixed", "value": 110}, "h": {"mode": "fixed", "value": 36}},
+                      {"kind": "box", "id": "btn_secondary", "tag": 34, "w": {"mode": "fixed", "value": 96}, "h": {"mode": "fixed", "value": 36}},
+                      {"kind": "box", "id": "btn_flex_fill", "tag": 35, "w": {"mode": "grow"}, "h": {"mode": "fixed", "value": 36}}
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
