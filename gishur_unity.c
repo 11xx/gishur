@@ -13,5 +13,6 @@
 #include "suhush/suhush.c"
 #include "src/gishur.c"
 #include "src/gishur_cache.c"
+#include "src/gishur_hit.c"
 #include "src/gishur_solve.c"
 #include "src/gishur_tracks.c"

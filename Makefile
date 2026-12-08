@@ -33,7 +33,7 @@ INC_FLAGS := -Iinclude -I.
 BASE_DEFINE := -DGISHUR_BASE_PREFIX=gishur_base_
 LIB_CFLAGS := $(strip $(CFLAGS) $(C11_COMMON_FLAGS) $(if $(IS_CLANG),-Wcomma) -O2 $(INC_FLAGS) $(BASE_DEFINE))
 
-LIB_SRCS := suhush/suhush.c src/gishur.c src/gishur_cache.c src/gishur_solve.c src/gishur_tracks.c
+LIB_SRCS := suhush/suhush.c src/gishur.c src/gishur_cache.c src/gishur_hit.c src/gishur_solve.c src/gishur_tracks.c
 LIB_HEADERS := include/gishur.h src/gishur_private.h \
 	suhush/suhush.h suhush/arena.h suhush/checked.h suhush/mem.h suhush/prefix.h suhush/utf8.h
 LIB_OBJ_DIR := $(BUILD_DIR)/obj

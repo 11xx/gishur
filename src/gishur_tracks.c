@@ -122,81 +122,87 @@ gishur_status gishur_tracks_solve_weighted(const gishur_track_spec *tracks, uint
     return GISHUR_OK;
 }
 
-static bool responsive_fits(const gishur_track_spec *tracks, const bool *shown, uint32_t count, int32_t avail) {
-    int64_t base_total = 0;
-    int64_t min_total = 0;
-    int64_t absorber_shrink = 0;
-    bool all_keep = true;
+typedef struct responsive_totals {
+    int64_t base_total;
+    int64_t min_total;
+    int64_t absorber_shrink;
+    uint32_t absorber;
+    uint32_t last_visible;
+    bool all_keep;
+} responsive_totals;
 
+static void responsive_measure(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
+                               responsive_totals *out) {
+    responsive_totals t = {
+        .base_total = 0,
+        .min_total = 0,
+        .absorber_shrink = 0,
+        .absorber = UINT32_MAX,
+        .last_visible = UINT32_MAX,
+        .all_keep = true,
+    };
     for (uint32_t i = 0U; i < count; i++) {
         if (!shown[i]) {
             continue;
         }
         int32_t pref = (int32_t)tracks[i].preferred_size;
         int32_t min_w = (int32_t)tracks[i].min_size;
-        base_total += (int64_t)pref;
-        min_total += (int64_t)min_w;
+        t.base_total += (int64_t)pref;
+        t.min_total += (int64_t)min_w;
         if ((tracks[i].flags & GISHUR_TRACK_ABSORBER) != 0U) {
-            absorber_shrink += (int64_t)(pref - min_w);
+            t.absorber_shrink += (int64_t)(pref - min_w);
+            if (t.absorber == UINT32_MAX) {
+                t.absorber = i;
+            }
         }
         if (tracks[i].priority != GISHUR_TRACK_KEEP) {
-            all_keep = false;
+            t.all_keep = false;
         }
+        t.last_visible = i;
     }
-    if (base_total - absorber_shrink <= (int64_t)avail) {
-        return true;
-    }
-    return all_keep && min_total <= (int64_t)avail;
+    *out = t;
 }
 
 static uint32_t responsive_next_drop(const gishur_track_spec *tracks, const bool *shown, uint32_t count) {
-    static const gishur_track_priority order[2] = {GISHUR_TRACK_HIDE_EARLY, GISHUR_TRACK_NORMAL};
-    for (uint32_t p = 0U; p < 2U; p++) {
-        uint32_t best = UINT32_MAX;
-        uint32_t best_rank = UINT32_MAX;
-        for (uint32_t i = 0U; i < count; i++) {
-            if (shown[i] && tracks[i].priority == order[p] && tracks[i].drop_rank < best_rank) {
-                best = i;
-                best_rank = tracks[i].drop_rank;
-            }
+    uint32_t best = UINT32_MAX;
+    uint32_t best_pri = UINT32_MAX;
+    uint32_t best_rank = UINT32_MAX;
+    for (uint32_t i = 0U; i < count; i++) {
+        if (!shown[i] || tracks[i].priority == GISHUR_TRACK_KEEP) {
+            continue;
         }
-        if (best != UINT32_MAX) {
-            return best;
+        uint32_t pri = (tracks[i].priority == GISHUR_TRACK_HIDE_EARLY) ? 0U : 1U;
+        if (pri < best_pri || (pri == best_pri && tracks[i].drop_rank < best_rank)) {
+            best = i;
+            best_pri = pri;
+            best_rank = tracks[i].drop_rank;
         }
     }
-    return UINT32_MAX;
+    return best;
 }
 
-static void responsive_shrink_remainder(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
-                                        int32_t *widths, int32_t rem) {
-    for (uint32_t pass = 0U; pass < 2U && rem > 0; pass++) {
-        uint32_t cur_rank = UINT32_MAX;
-        bool has_prev = false;
-        while (rem > 0) {
-            uint32_t next_rank = 0U;
-            bool found = false;
-            for (uint32_t i = 0U; i < count; i++) {
-                if (!shown[i] || (has_prev && tracks[i].drop_rank >= cur_rank)) {
-                    continue;
-                }
-                if (!found || tracks[i].drop_rank > next_rank) {
-                    next_rank = tracks[i].drop_rank;
-                    found = true;
-                }
-            }
-            if (!found) {
-                break;
-            }
-            cur_rank = next_rank;
-            has_prev = true;
-            for (uint32_t i = 0U; i < count && rem > 0; i++) {
-                if (shown[i] && tracks[i].drop_rank == cur_rank && widths[i] > (int32_t)tracks[i].min_size) {
-                    widths[i] -= 1;
-                    rem -= 1;
-                }
-            }
+static bool responsive_find_next_rank(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
+                                      uint32_t cur_rank, bool has_prev, uint32_t xor_mask, uint32_t *out_rank) {
+    uint32_t best_key = UINT32_MAX;
+    uint32_t cur_key = cur_rank ^ xor_mask;
+    bool found = false;
+    for (uint32_t i = 0U; i < count; i++) {
+        if (!shown[i]) {
+            continue;
+        }
+        uint32_t key = tracks[i].drop_rank ^ xor_mask;
+        if (has_prev && key <= cur_key) {
+            continue;
+        }
+        if (!found || key < best_key) {
+            best_key = key;
+            found = true;
         }
     }
+    if (found) {
+        *out_rank = best_key ^ xor_mask;
+    }
+    return found;
 }
 
 static void responsive_shrink_widths(const gishur_track_spec *tracks, const bool *shown, uint32_t count,
@@ -231,24 +237,16 @@ static void responsive_shrink_widths(const gishur_track_spec *tracks, const bool
     }
 
     int32_t rem = excess;
+    uint32_t phase = 0U;
     uint32_t cur_rank = 0U;
     bool has_prev = false;
-    while (rem > 0) {
-        uint32_t next_rank = UINT32_MAX;
-        bool found = false;
-        for (uint32_t i = 0U; i < count; i++) {
-            if (!shown[i] || (has_prev && tracks[i].drop_rank <= cur_rank)) {
-                continue;
-            }
-            if (!found || tracks[i].drop_rank < next_rank) {
-                next_rank = tracks[i].drop_rank;
-                found = true;
-            }
+    while (rem > 0 && phase < 3U) {
+        uint32_t xor_mask = (phase == 0U) ? 0U : UINT32_MAX;
+        if (!responsive_find_next_rank(tracks, shown, count, cur_rank, has_prev, xor_mask, &cur_rank)) {
+            has_prev = false;
+            phase++;
+            continue;
         }
-        if (!found) {
-            break;
-        }
-        cur_rank = next_rank;
         has_prev = true;
         for (uint32_t i = 0U; i < count && rem > 0; i++) {
             if (!shown[i] || tracks[i].drop_rank != cur_rank) {
@@ -258,14 +256,14 @@ static void responsive_shrink_widths(const gishur_track_spec *tracks, const bool
             if (room <= 0) {
                 continue;
             }
-            int64_t scaled = ((int64_t)excess * (int64_t)room) / (int64_t)total_shrinkable;
-            int32_t cut = (scaled < (int64_t)room) ? (int32_t)scaled : room;
+            int32_t cut = 1;
+            if (phase == 0U) {
+                int64_t scaled = ((int64_t)excess * (int64_t)room) / (int64_t)total_shrinkable;
+                cut = (scaled < (int64_t)room) ? (int32_t)scaled : room;
+            }
             widths[i] -= cut;
             rem -= cut;
         }
-    }
-    if (rem > 0) {
-        responsive_shrink_remainder(tracks, shown, count, widths, rem);
     }
 }
 
@@ -283,11 +281,17 @@ gishur_status gishur_tracks_solve_responsive(const gishur_track_spec *tracks, ui
             return GISHUR_ERR_OVERFLOW;
         }
     }
-
     for (uint32_t i = 0U; i < track_count; i++) {
         out_shown[i] = (tracks[i].flags & GISHUR_TRACK_VISIBLE) != 0U;
     }
-    while (!responsive_fits(tracks, out_shown, track_count, available_width)) {
+
+    responsive_totals tot;
+    for (;;) {
+        responsive_measure(tracks, out_shown, track_count, &tot);
+        if (tot.base_total - tot.absorber_shrink <= (int64_t)available_width ||
+            (tot.all_keep && tot.min_total <= (int64_t)available_width)) {
+            break;
+        }
         uint32_t drop = responsive_next_drop(tracks, out_shown, track_count);
         if (drop == UINT32_MAX) {
             break;
@@ -295,26 +299,12 @@ gishur_status gishur_tracks_solve_responsive(const gishur_track_spec *tracks, ui
         out_shown[drop] = false;
     }
 
-    int32_t base_total = 0;
-    int32_t min_total = 0;
-    uint32_t absorber = UINT32_MAX;
-    uint32_t last_visible = UINT32_MAX;
-    for (uint32_t i = 0U; i < track_count; i++) {
-        if (!out_shown[i]) {
-            continue;
-        }
-        base_total += (int32_t)tracks[i].preferred_size;
-        min_total += (int32_t)tracks[i].min_size;
-        if ((tracks[i].flags & GISHUR_TRACK_ABSORBER) != 0U && absorber == UINT32_MAX) {
-            absorber = i;
-        }
-        last_visible = i;
-    }
-
+    int32_t base_total = (int32_t)tot.base_total;
+    int32_t min_total = (int32_t)tot.min_total;
     int32_t target = (available_width > min_total) ? available_width : min_total;
     if (base_total <= target) {
         int32_t extra = target - base_total;
-        uint32_t grow_idx = (absorber != UINT32_MAX) ? absorber : last_visible;
+        uint32_t grow_idx = (tot.absorber != UINT32_MAX) ? tot.absorber : tot.last_visible;
         for (uint32_t i = 0U; i < track_count; i++) {
             if (!out_shown[i]) {
                 out_widths[i] = 0;
@@ -325,7 +315,7 @@ gishur_status gishur_tracks_solve_responsive(const gishur_track_spec *tracks, ui
             out_widths[i] = (w > lo) ? w : lo;
         }
     } else {
-        responsive_shrink_widths(tracks, out_shown, track_count, absorber, base_total, target, out_widths);
+        responsive_shrink_widths(tracks, out_shown, track_count, tot.absorber, base_total, target, out_widths);
     }
 
     *out_needs_hscroll = min_total > available_width;

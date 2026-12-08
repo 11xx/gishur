@@ -36,6 +36,8 @@ struct gishur_cache {
 typedef struct gishur_pos_node {
     uint32_t parent;
     uint32_t first_child;
+    uint32_t last_child;
+    uint32_t prev_sibling;
     uint32_t next_sibling;
     uint32_t topo_order;
     float solved_width;

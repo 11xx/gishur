@@ -54,6 +54,17 @@ gishur_status cpp_measure(void *user_data, gishur_id node_id, const gishur_text_
     return GISHUR_OK;
 }
 
+gishur_rect cpp_snap_rect(void *user_data, gishur_rect r, float sx, float sy) {
+    if (user_data != nullptr) {
+        (*static_cast<uint32_t *>(user_data))++;
+    }
+    const float x0 = std::ceil(r.x * sx - 0.5f);
+    const float y0 = std::ceil(r.y * sy - 0.5f);
+    const float x1 = std::ceil((r.x + r.width) * sx - 0.5f);
+    const float y1 = std::ceil((r.y + r.height) * sy - 0.5f);
+    return gishur_rect{x0, y0, (x1 > x0) ? (x1 - x0) : 0.0f, (y1 > y0) ? (y1 - y0) : 0.0f};
+}
+
 } // namespace
 
 int main() {
@@ -163,6 +174,31 @@ int main() {
     check(gishur_solve_decls(ctx, &cfg, too_many.data(), 9U, nullptr, 0U, &frame) == GISHUR_ERR_NO_CAPACITY, __LINE__);
     const gishur_frame committed = gishur_committed_frame(ctx);
     check(committed.sequence == 2U && committed.node_count == 3U, __LINE__);
+
+    /* Verify C++26 hit-testing: both children scrolled completely above clip y=0 miss; reposition restores hits. */
+    gishur_rect vis{};
+    check(!gishur_ctx_node_visible_rect(ctx, label_idx, nullptr, &vis), __LINE__);
+    check(!gishur_ctx_node_visible_rect(ctx, spacer_idx, nullptr, &vis), __LINE__);
+    gishur_hit_result root_hit{};
+    check(gishur_ctx_hit_test(ctx, 50.0f, 1.0f, nullptr, &root_hit), __LINE__);
+    check(root_hit.id.value == 1U, __LINE__);
+
+    uint32_t snap_count = 0U;
+    gishur_hit_config hcfg = gishur_hit_config_default();
+    hcfg.scale_x = 1.5f;
+    hcfg.scale_y = 1.5f;
+    hcfg.snap = cpp_snap_rect;
+    hcfg.snap_user_data = &snap_count;
+    gishur_scroll_update upd_back{};
+    upd_back.id = gishur_id_make(1U);
+    upd_back.offset_x = 0.0f;
+    upd_back.offset_y = 0.0f;
+    check(gishur_reposition_scrolls(ctx, &upd_back, 1U, &frame) == GISHUR_OK, __LINE__);
+    std::array<gishur_hit_result, 4> hits{};
+    const uint32_t hit_n = gishur_ctx_hit_test_all(ctx, 90.0f, 10.0f, &hcfg, hits.data(), 4U);
+    check(hit_n == 2U, __LINE__);
+    check(hits[0].id.value == 3U && hits[1].id.value == 1U, __LINE__);
+    check(snap_count > 0U, __LINE__);
 
     /* Verify C++26 interoperability of tracks and sliver APIs. */
     std::array<gishur_track_spec, 2> tracks{};

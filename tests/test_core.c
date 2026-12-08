@@ -1264,6 +1264,462 @@ static void test_names_and_reset(void) {
     free(buf);
 }
 
+static float test_ceilf(float v) {
+    int32_t i = (int32_t)v;
+    return ((float)i < v) ? (float)(i + 1) : (float)i;
+}
+
+static gishur_rect test_edge_snap_rect(void *user_data, gishur_rect r, float sx, float sy) {
+    uint32_t *calls = (uint32_t *)user_data;
+    if (calls != NULL) {
+        (*calls)++;
+    }
+    float x0 = test_ceilf(r.x * sx - 0.5f);
+    float y0 = test_ceilf(r.y * sy - 0.5f);
+    float x1 = test_ceilf((r.x + r.width) * sx - 0.5f);
+    float y1 = test_ceilf((r.y + r.height) * sy - 0.5f);
+    gishur_rect out = {
+        .x = x0,
+        .y = y0,
+        .width = (x1 > x0) ? (x1 - x0) : 0.0f,
+        .height = (y1 > y0) ? (y1 - y0) : 0.0f,
+    };
+    return out;
+}
+
+static void test_hit_defensive_and_half_open(void) {
+    void *buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+
+    gishur_rect untouched_rect = {7.0f, 8.0f, 9.0f, 10.0f};
+    gishur_hit_result untouched_hit = {
+        .node = gishur_node_idx_make(42U),
+        .id = gishur_id_make(99U),
+        .visible_rect = {1.0f, 2.0f, 3.0f, 4.0f},
+    };
+
+    /* NULL ctx and empty uncommitted frame safely fail without modifying out-params. */
+    CHECK(!gishur_ctx_node_visible_rect(NULL, gishur_node_idx_make(0U), NULL, &untouched_rect));
+    CHECK(!gishur_ctx_hit_test(NULL, 5.0f, 5.0f, NULL, &untouched_hit));
+    CHECK(gishur_ctx_hit_test_all(NULL, 5.0f, 5.0f, NULL, &untouched_hit, 1U) == 0U);
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(0U), NULL, &untouched_rect));
+    CHECK(!gishur_ctx_hit_test(ctx, 5.0f, 5.0f, NULL, &untouched_hit));
+    CHECK(gishur_ctx_hit_test_all(ctx, 5.0f, 5.0f, NULL, &untouched_hit, 1U) == 0U);
+    CHECK(untouched_rect.x == 7.0f && untouched_hit.id.value == 99U);
+
+    /* 2x2 grid via two rows of two adjacent fixed siblings (no gaps). */
+    gishur_decl decls[7];
+    decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    decls[0].axis = GISHUR_AXIS_VERTICAL;
+    decls[0].width = gishur_size_fixed(100.0f);
+    decls[0].height = gishur_size_fixed(60.0f);
+
+    decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
+    decls[1].axis = GISHUR_AXIS_HORIZONTAL;
+    decls[1].width = gishur_size_fixed(100.0f);
+    decls[1].height = gishur_size_fixed(30.0f);
+
+    decls[2] = gishur_decl_default(gishur_id_make(10U), gishur_node_idx_make(1U));
+    decls[2].width = gishur_size_fixed(50.0f);
+    decls[2].height = gishur_size_fixed(30.0f);
+
+    decls[3] = gishur_decl_default(gishur_id_make(11U), gishur_node_idx_make(1U));
+    decls[3].width = gishur_size_fixed(50.0f);
+    decls[3].height = gishur_size_fixed(30.0f);
+
+    decls[4] = gishur_decl_default(gishur_id_make(3U), gishur_node_idx_make(0U));
+    decls[4].axis = GISHUR_AXIS_HORIZONTAL;
+    decls[4].width = gishur_size_fixed(100.0f);
+    decls[4].height = gishur_size_fixed(30.0f);
+
+    decls[5] = gishur_decl_default(gishur_id_make(12U), gishur_node_idx_make(4U));
+    decls[5].width = gishur_size_fixed(50.0f);
+    decls[5].height = gishur_size_fixed(30.0f);
+
+    decls[6] = gishur_decl_default(gishur_id_make(13U), gishur_node_idx_make(4U));
+    decls[6].width = gishur_size_fixed(50.0f);
+    decls[6].height = gishur_size_fixed(30.0f);
+
+    gishur_solve_config cfg = make_config(200.0f, 200.0f, gishur_rev_make(1U), NULL);
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 7U, NULL, 0U, NULL) == GISHUR_OK);
+
+    /* Invalid flags, non-finite inputs, and out-of-range node index leave out-params intact. */
+    gishur_hit_config bad_flags = gishur_hit_config_default();
+    bad_flags.flags = 1U;
+    CHECK(!gishur_ctx_hit_test(ctx, 10.0f, 10.0f, &bad_flags, &untouched_hit));
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(0U), &bad_flags, &untouched_rect));
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(7U), NULL, &untouched_rect));
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_invalid(), NULL, &untouched_rect));
+    CHECK(!gishur_ctx_hit_test(ctx, NAN, 10.0f, NULL, &untouched_hit));
+    CHECK(!gishur_ctx_hit_test(ctx, 10.0f, INFINITY, NULL, &untouched_hit));
+    CHECK(gishur_ctx_hit_test_all(ctx, -INFINITY, 10.0f, NULL, &untouched_hit, 1U) == 0U);
+    gishur_hit_config bad_scale = gishur_hit_config_default();
+    bad_scale.scale_x = NAN;
+    CHECK(!gishur_ctx_hit_test(ctx, 10.0f, 10.0f, &bad_scale, &untouched_hit));
+    CHECK(untouched_rect.x == 7.0f && untouched_hit.id.value == 99U);
+
+    /* Half-open 4-edge checks: [0, 50) x [0, 30), [50, 100) x [0, 30), etc. */
+    gishur_hit_result hit = {0};
+    CHECK(gishur_ctx_hit_test(ctx, 0.0f, 0.0f, NULL, &hit) && hit.id.value == 10U);
+    CHECK(gishur_ctx_hit_test(ctx, 49.999f, 29.999f, NULL, &hit) && hit.id.value == 10U);
+    /* Shared vertical edge x=50 hits right sibling only (zero double-hit, zero gap). */
+    gishur_hit_result all[8];
+    uint32_t cnt = gishur_ctx_hit_test_all(ctx, 50.0f, 15.0f, NULL, all, 8U);
+    CHECK(cnt == 3U && all[0].id.value == 11U && all[1].id.value == 2U && all[2].id.value == 1U);
+    /* Shared horizontal edge y=30 hits bottom row only. */
+    cnt = gishur_ctx_hit_test_all(ctx, 25.0f, 30.0f, NULL, all, 8U);
+    CHECK(cnt == 3U && all[0].id.value == 12U && all[1].id.value == 3U && all[2].id.value == 1U);
+    /* Shared corner (50, 30) hits bottom-right cell only. */
+    cnt = gishur_ctx_hit_test_all(ctx, 50.0f, 30.0f, NULL, all, 8U);
+    CHECK(cnt == 3U && all[0].id.value == 13U && all[1].id.value == 3U && all[2].id.value == 1U);
+    /* Right/bottom outer edges x=100 or y=60 and negative coords miss completely. */
+    CHECK(!gishur_ctx_hit_test(ctx, 100.0f, 15.0f, NULL, &untouched_hit));
+    CHECK(!gishur_ctx_hit_test(ctx, 15.0f, 60.0f, NULL, &untouched_hit));
+    CHECK(!gishur_ctx_hit_test(ctx, -0.001f, 15.0f, NULL, &untouched_hit));
+    CHECK(untouched_hit.id.value == 99U);
+
+    /* Non-positive scales default to 1.0f. */
+    gishur_hit_config zero_scale = {0.0f, -2.0f, NULL, NULL, 0U};
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 30.0f, &zero_scale, &hit) && hit.id.value == 13U);
+
+    free(buf);
+}
+
+static void test_hit_scroll_clip_and_reposition(void) {
+    void *buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+
+    /* Root (200x200) -> top bar (y=0..40) + vertical scroll viewport (y=40..120, h=80) + footer (y=120..200). */
+    gishur_attach scroll_att = {
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y,
+        .topology = gishur_topology_empty(),
+        .data.scroll = {.scroll_x = 0.0f, .scroll_y = 0.0f},
+    };
+    gishur_decl decls[9];
+    decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    decls[0].axis = GISHUR_AXIS_VERTICAL;
+    decls[0].width = gishur_size_fixed(200.0f);
+    decls[0].height = gishur_size_fixed(200.0f);
+
+    decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
+    decls[1].width = gishur_size_fixed(200.0f);
+    decls[1].height = gishur_size_fixed(40.0f);
+
+    decls[2] = gishur_decl_default(gishur_id_make(3U), gishur_node_idx_make(0U));
+    decls[2].axis = GISHUR_AXIS_VERTICAL;
+    decls[2].width = gishur_size_fixed(200.0f);
+    decls[2].height = gishur_size_fixed(80.0f);
+    decls[2].attach = gishur_attach_idx_make(0U);
+
+    /* 5 rows of height 30 inside 80px scroll viewport (total 150px). */
+    for (uint32_t i = 0U; i < 5U; i++) {
+        decls[3U + i] = gishur_decl_default(gishur_id_make(100U + i), gishur_node_idx_make(2U));
+        decls[3U + i].width = gishur_size_fixed(200.0f);
+        decls[3U + i].height = gishur_size_fixed(30.0f);
+    }
+
+    decls[8] = gishur_decl_default(gishur_id_make(4U), gishur_node_idx_make(0U));
+    decls[8].width = gishur_size_fixed(200.0f);
+    decls[8].height = gishur_size_fixed(80.0f);
+
+    gishur_solve_config cfg = make_config(200.0f, 200.0f, gishur_rev_make(1U), NULL);
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 9U, &scroll_att, 1U, NULL) == GISHUR_OK);
+
+    /* At scroll_y=0: rows 0 (40..70), 1 (70..100), 2 (100..120 clipped from 100..130); rows 3,4 invisible. */
+    gishur_rect vr = {0};
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(5U), NULL, &vr));
+    CHECK_NEAR(vr.y, 100.0f);
+    CHECK_NEAR(vr.height, 20.0f);
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(6U), NULL, &vr));
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(7U), NULL, &vr));
+
+    gishur_hit_result hit = {0};
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 119.5f, NULL, &hit) && hit.id.value == 102U);
+    CHECK_NEAR(hit.visible_rect.height, 20.0f);
+    /* y=125 is in footer (node 8), NOT stolen by clipped overflow of row 2 or row 3. */
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 125.0f, NULL, &hit) && hit.id.value == 4U);
+
+    /* Reposition scroll_y=45: row 0 (-5..25 -> y=35..65? Wait: 40-45=-5..25 clipped out!), row 1 (25..55 -> 40..55). */
+    gishur_scroll_update upd = {.id = gishur_id_make(3U), .offset_x = 0.0f, .offset_y = 45.0f};
+    CHECK(gishur_reposition_scrolls(ctx, &upd, 1U, NULL) == GISHUR_OK);
+
+    /* Row 0 is at [-5, 25) -> completely above viewport [40, 120): never visible, never steals header hits! */
+    CHECK(!gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(3U), NULL, &vr));
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 20.0f, NULL, &hit) && hit.id.value == 2U);
+    /* Row 1 is at [25, 55) -> clipped to [40, 55): header owns y=39.5, row 1 owns y=40.0..54.9. */
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(4U), NULL, &vr));
+    CHECK_NEAR(vr.y, 40.0f);
+    CHECK_NEAR(vr.height, 15.0f);
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 39.5f, NULL, &hit) && hit.id.value == 2U);
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 40.0f, NULL, &hit) && hit.id.value == 101U);
+    /* Row 4 is at [115, 145) -> clipped to [115, 120). */
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(7U), NULL, &vr));
+    CHECK_NEAR(vr.y, 115.0f);
+    CHECK_NEAR(vr.height, 5.0f);
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 118.0f, NULL, &hit) && hit.id.value == 104U);
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 120.0f, NULL, &hit) && hit.id.value == 4U);
+
+    free(buf);
+}
+
+static void test_hit_single_axis_decl_clip_and_nested(void) {
+    void *buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+    gishur_solve_config cfg = make_config(300.0f, 300.0f, gishur_rev_make(1U), NULL);
+
+    /* Single-axis X-only scroll clip: overflows in Y still hit, overflows in X are clipped. */
+    gishur_attach clip_x_only = {
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_X,
+        .topology = gishur_topology_empty(),
+    };
+    gishur_decl dx[2];
+    dx[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    dx[0].width = gishur_size_fixed(100.0f);
+    dx[0].height = gishur_size_fixed(50.0f);
+    dx[0].attach = gishur_attach_idx_make(0U);
+
+    dx[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
+    dx[1].width = gishur_size_fixed(180.0f);
+    dx[1].height = gishur_size_fixed(120.0f);
+
+    CHECK(gishur_solve_decls(ctx, &cfg, dx, 2U, &clip_x_only, 1U, NULL) == GISHUR_OK);
+    gishur_rect vr = {0};
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(1U), NULL, &vr));
+    CHECK_NEAR(vr.width, 100.0f);
+    CHECK_NEAR(vr.height, 120.0f);
+    gishur_hit_result hit = {0};
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 100.0f, NULL, &hit) && hit.id.value == 2U);
+    CHECK(!gishur_ctx_hit_test(ctx, 110.0f, 25.0f, NULL, &hit));
+
+    /* Single-axis Y-only scroll clip: overflows in X still hit, overflows in Y are clipped. */
+    gishur_attach clip_y_only = clip_x_only;
+    clip_y_only.flags = GISHUR_SCROLL_CLIP_Y;
+    CHECK(gishur_solve_decls(ctx, &cfg, dx, 2U, &clip_y_only, 1U, NULL) == GISHUR_OK);
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(1U), NULL, &vr));
+    CHECK_NEAR(vr.width, 180.0f);
+    CHECK_NEAR(vr.height, 50.0f);
+    CHECK(gishur_ctx_hit_test(ctx, 150.0f, 25.0f, NULL, &hit) && hit.id.value == 2U);
+    CHECK(!gishur_ctx_hit_test(ctx, 50.0f, 80.0f, NULL, &hit));
+
+    /* GISHUR_DECL_CLIP non-scroll grandparent + nested clipped parent intersection. */
+    gishur_decl nested[3];
+    nested[0] = gishur_decl_default(gishur_id_make(10U), gishur_node_idx_invalid());
+    nested[0].width = gishur_size_fixed(100.0f);
+    nested[0].height = gishur_size_fixed(80.0f);
+    nested[0].padding = gishur_edges_make(20.0f, 0.0f, 10.0f, 0.0f);
+    nested[0].flags = GISHUR_DECL_CLIP;
+
+    /* Parent starts at (20, 10), width=120 extends past grandparent right=100, height=50 ends at 60 < 80. */
+    nested[1] = gishur_decl_default(gishur_id_make(11U), gishur_node_idx_make(0U));
+    nested[1].width = gishur_size_fixed(120.0f);
+    nested[1].height = gishur_size_fixed(50.0f);
+    nested[1].flags = GISHUR_DECL_CLIP;
+
+    /* Leaf starts at (20, 10), size 200x200 -> clipped by parent to [20,140)x[10,60), by gp to [20,100)x[10,60). */
+    nested[2] = gishur_decl_default(gishur_id_make(12U), gishur_node_idx_make(1U));
+    nested[2].width = gishur_size_fixed(200.0f);
+    nested[2].height = gishur_size_fixed(200.0f);
+
+    CHECK(gishur_solve_decls(ctx, &cfg, nested, 3U, NULL, 0U, NULL) == GISHUR_OK);
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(2U), NULL, &vr));
+    CHECK_NEAR(vr.x, 20.0f);
+    CHECK_NEAR(vr.y, 10.0f);
+    CHECK_NEAR(vr.width, 80.0f);
+    CHECK_NEAR(vr.height, 50.0f);
+    CHECK(gishur_ctx_hit_test(ctx, 99.0f, 59.0f, NULL, &hit) && hit.id.value == 12U);
+    CHECK(!gishur_ctx_hit_test(ctx, 100.0f, 30.0f, NULL, &hit));
+    /* Inside grandparent [0,100)x[0,80) but below parent [10,60): hits grandparent only. */
+    CHECK(gishur_ctx_hit_test(ctx, 50.0f, 65.0f, NULL, &hit) && hit.id.value == 10U);
+
+    free(buf);
+}
+
+static void test_hit_popovers_stacking_and_clip_parent(void) {
+    void *buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+
+    /* Scroll list (0..100 x 0..60) with row 0 (0..30) and row 1 (30..60); popover P1 escapes scroll clip,
+     * popover P2 overlaps P1 (later wins), popover P3 has explicit clip_parent=scroll so it IS clipped. */
+    gishur_attach atts[4];
+    atts[0] = (gishur_attach){
+        .kind = GISHUR_ATTACH_CLIP_SCROLL,
+        .flags = GISHUR_SCROLL_CLIP_X | GISHUR_SCROLL_CLIP_Y,
+        .topology = gishur_topology_empty(),
+    };
+    atts[1] = (gishur_attach){
+        .kind = GISHUR_ATTACH_POPOVER,
+        .topology = gishur_topology_empty(),
+        .data.popover = {.offset_x = 10.0f, .offset_y = 20.0f},
+    };
+    atts[1].topology.anchor_target = gishur_node_idx_make(2U);
+
+    atts[2] = (gishur_attach){
+        .kind = GISHUR_ATTACH_POPOVER,
+        .topology = gishur_topology_empty(),
+        .data.popover = {.offset_x = 40.0f, .offset_y = 40.0f, .placement_flags = GISHUR_POPOVER_ANCHOR_VIEWPORT},
+    };
+
+    atts[3] = (gishur_attach){
+        .kind = GISHUR_ATTACH_POPOVER,
+        .topology = gishur_topology_empty(),
+        .data.popover = {.offset_x = 5.0f, .offset_y = 40.0f},
+    };
+    atts[3].topology.anchor_target = gishur_node_idx_make(2U);
+    atts[3].topology.clip_parent = gishur_node_idx_make(1U);
+
+    gishur_decl decls[8];
+    decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    decls[0].width = gishur_size_fixed(200.0f);
+    decls[0].height = gishur_size_fixed(200.0f);
+
+    decls[1] = gishur_decl_default(gishur_id_make(2U), gishur_node_idx_make(0U));
+    decls[1].axis = GISHUR_AXIS_VERTICAL;
+    decls[1].width = gishur_size_fixed(100.0f);
+    decls[1].height = gishur_size_fixed(60.0f);
+    decls[1].attach = gishur_attach_idx_make(0U);
+
+    decls[2] = gishur_decl_default(gishur_id_make(10U), gishur_node_idx_make(1U));
+    decls[2].width = gishur_size_fixed(100.0f);
+    decls[2].height = gishur_size_fixed(30.0f);
+
+    /* P1 (child of row 0 inside scroll): box at (10, 20) size 120x80 => extends to (130, 100) outside scroll. */
+    decls[3] = gishur_decl_default(gishur_id_make(20U), gishur_node_idx_make(2U));
+    decls[3].width = gishur_size_fixed(120.0f);
+    decls[3].height = gishur_size_fixed(80.0f);
+    decls[3].attach = gishur_attach_idx_make(1U);
+
+    /* P1 child at (10, 20) size 60x70 => also escapes scroll clip. */
+    decls[4] = gishur_decl_default(gishur_id_make(21U), gishur_node_idx_make(3U));
+    decls[4].width = gishur_size_fixed(60.0f);
+    decls[4].height = gishur_size_fixed(70.0f);
+
+    /* Row 1 (normal flow sibling AFTER row 0): box at (0, 30) size 100x30. */
+    decls[5] = gishur_decl_default(gishur_id_make(11U), gishur_node_idx_make(1U));
+    decls[5].width = gishur_size_fixed(100.0f);
+    decls[5].height = gishur_size_fixed(30.0f);
+
+    /* P2 (later popover): box at (40, 40) size 50x50 -> overlaps P1 and P1 child at (45, 50). */
+    decls[6] = gishur_decl_default(gishur_id_make(30U), gishur_node_idx_make(0U));
+    decls[6].width = gishur_size_fixed(50.0f);
+    decls[6].height = gishur_size_fixed(50.0f);
+    decls[6].attach = gishur_attach_idx_make(2U);
+
+    /* P3 (explicit clip_parent=scroll): box at (5, 40) size 15x60 -> clipped to y=[40, 60). */
+    decls[7] = gishur_decl_default(gishur_id_make(40U), gishur_node_idx_make(0U));
+    decls[7].width = gishur_size_fixed(15.0f);
+    decls[7].height = gishur_size_fixed(60.0f);
+    decls[7].attach = gishur_attach_idx_make(3U);
+
+    gishur_solve_config cfg = make_config(200.0f, 200.0f, gishur_rev_make(1U), NULL);
+    cfg.mode_flags = GISHUR_MODE_CORE | GISHUR_MODE_POPOVER;
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 8U, atts, 4U, NULL) == GISHUR_OK);
+
+    gishur_hit_result hit = {0};
+    /* P1 escapes parent scroll clip at (120, 90) (outside scroll 100x60). */
+    CHECK(gishur_ctx_hit_test(ctx, 120.0f, 90.0f, NULL, &hit) && hit.id.value == 20U);
+    /* P1 child escapes parent scroll clip at (25, 80) and wins over P1. */
+    CHECK(gishur_ctx_hit_test(ctx, 25.0f, 80.0f, NULL, &hit) && hit.id.value == 21U);
+    /* P1 child at (25, 45) wins topmost over row 1 (even though row 1 is a later sibling in normal flow). */
+    CHECK(gishur_ctx_hit_test(ctx, 25.0f, 45.0f, NULL, &hit) && hit.id.value == 21U);
+    /* At (50, 50), P2 (later popover) > P1 child > P1 > row 1 > scroll > root. */
+    gishur_hit_result stack[8];
+    uint32_t cnt = gishur_ctx_hit_test_all(ctx, 50.0f, 50.0f, NULL, stack, 8U);
+    CHECK(cnt == 6U);
+    CHECK(stack[0].id.value == 30U);
+    CHECK(stack[1].id.value == 21U);
+    CHECK(stack[2].id.value == 20U);
+    CHECK(stack[3].id.value == 11U);
+    CHECK(stack[4].id.value == 2U);
+    CHECK(stack[5].id.value == 1U);
+    /* Click outside all popovers at (2, 10) hits underlying row 0. */
+    CHECK(gishur_ctx_hit_test(ctx, 2.0f, 10.0f, NULL, &hit) && hit.id.value == 10U);
+    /* P3 respects explicit clip_parent=scroll: hits at (7, 50), clipped out at (7, 70) -> hits root. */
+    gishur_rect vr = {0};
+    CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(7U), NULL, &vr));
+    CHECK_NEAR(vr.y, 40.0f);
+    CHECK_NEAR(vr.height, 20.0f);
+    CHECK(gishur_ctx_hit_test(ctx, 7.0f, 50.0f, NULL, &hit) && hit.id.value == 40U);
+    CHECK(gishur_ctx_hit_test(ctx, 7.0f, 70.0f, NULL, &hit) && hit.id.value == 1U);
+
+    /* out_cap truncation writes exactly out_cap items and returns full hit count. */
+    gishur_hit_result small[2];
+    CHECK(gishur_ctx_hit_test_all(ctx, 50.0f, 50.0f, NULL, small, 2U) == 6U);
+    CHECK(small[0].id.value == 30U && small[1].id.value == 21U);
+    CHECK(gishur_ctx_hit_test_all(ctx, 50.0f, 50.0f, NULL, NULL, 0U) == 6U);
+
+    free(buf);
+}
+
+static void test_hit_snapping_multiscale(void) {
+    void *buf = NULL;
+    gishur_ctx *ctx = alloc_ctx_with_limits(gishur_limits_default(), &buf);
+
+    /* 3 equal grow siblings inside a 100px clipped container => fractional 33.333... widths! */
+    gishur_decl decls[4];
+    decls[0] = gishur_decl_default(gishur_id_make(1U), gishur_node_idx_invalid());
+    decls[0].axis = GISHUR_AXIS_HORIZONTAL;
+    decls[0].width = gishur_size_fixed(100.0f);
+    decls[0].height = gishur_size_fixed(41.0f);
+    decls[0].flags = GISHUR_DECL_CLIP;
+
+    for (uint32_t i = 0U; i < 3U; i++) {
+        decls[1U + i] = gishur_decl_default(gishur_id_make(10U + i), gishur_node_idx_make(0U));
+        decls[1U + i].width = gishur_size_grow(0.0f, 0.0f);
+        decls[1U + i].height = gishur_size_fixed(41.0f);
+    }
+
+    gishur_solve_config cfg = make_config(200.0f, 200.0f, gishur_rev_make(1U), NULL);
+    gishur_frame frame = {0};
+    CHECK(gishur_solve_decls(ctx, &cfg, decls, 4U, NULL, 0U, &frame) == GISHUR_OK);
+
+    static const float scales[][2] = {
+        {1.0f, 1.0f}, {1.25f, 1.25f}, {1.5f, 1.5f}, {2.0f, 2.0f}, {1199.0f / 800.0f, 653.0f / 435.0f},
+    };
+    for (size_t s = 0U; s < sizeof scales / sizeof scales[0]; s++) {
+        uint32_t snap_calls = 0U;
+        gishur_hit_config hcfg = {
+            .scale_x = scales[s][0],
+            .scale_y = scales[s][1],
+            .snap = test_edge_snap_rect,
+            .snap_user_data = &snap_calls,
+            .flags = 0U,
+        };
+        gishur_rect painted[3];
+        for (uint32_t i = 0U; i < 3U; i++) {
+            gishur_rect lb = {frame.boxes[1U + i].x, frame.boxes[1U + i].y, frame.boxes[1U + i].width,
+                              frame.boxes[1U + i].height};
+            painted[i] = test_edge_snap_rect(NULL, lb, hcfg.scale_x, hcfg.scale_y);
+            gishur_rect vis = {0};
+            CHECK(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(1U + i), &hcfg, &vis));
+            CHECK(vis.x == painted[i].x && vis.y == painted[i].y && vis.width == painted[i].width &&
+                  vis.height == painted[i].height);
+        }
+        /* Every single integer device pixel across the row hits exactly one sibling (0 px error, 0 gaps). */
+        int32_t x_start = (int32_t)painted[0].x;
+        int32_t x_end = (int32_t)(painted[2].x + painted[2].width);
+        float mid_y = painted[0].y + 1.0f;
+        for (int32_t px = x_start; px < x_end; px++) {
+            gishur_hit_result all[4];
+            uint32_t cnt = gishur_ctx_hit_test_all(ctx, (float)px, mid_y, &hcfg, all, 4U);
+            CHECK(cnt == 2U);
+            CHECK(all[1].id.value == 1U);
+            uint32_t expected_sib = 0U;
+            for (uint32_t i = 0U; i < 3U; i++) {
+                if ((float)px >= painted[i].x && (float)px < painted[i].x + painted[i].width) {
+                    expected_sib = 10U + i;
+                }
+            }
+            CHECK(all[0].id.value == expected_sib);
+        }
+        CHECK(!gishur_ctx_hit_test(ctx, (float)x_end, mid_y, &hcfg, NULL));
+        CHECK(snap_calls > 0U);
+    }
+
+    free(buf);
+}
+
 int main(void) {
     test_init_and_memory_contract();
     test_fixed_fit_padding_gap_align();
@@ -1279,6 +1735,11 @@ int main(void) {
     test_scroll_clip_reach_and_cross_axis();
     test_tracks_sliver_and_extended_popovers();
     test_names_and_reset();
+    test_hit_defensive_and_half_open();
+    test_hit_scroll_clip_and_reposition();
+    test_hit_single_axis_decl_clip_and_nested();
+    test_hit_popovers_stacking_and_clip_parent();
+    test_hit_snapping_multiscale();
     printf("test_core: all checks passed\n");
     return 0;
 }

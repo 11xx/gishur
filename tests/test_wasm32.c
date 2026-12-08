@@ -122,6 +122,14 @@ int32_t wasm_run_smoke(void) {
     }
     wasm_last_width = box.width;
 
+    gishur_rect vr;
+    gishur_hit_result hit;
+    if (!gishur_ctx_node_visible_rect(ctx, flex_idx, NULL, &vr) ||
+        !gishur_ctx_hit_test(ctx, 50.0f, 10.0f, NULL, &hit) || hit.id.value != 3U ||
+        gishur_ctx_hit_test_all(ctx, 50.0f, 10.0f, NULL, NULL, 0U) != 2U) {
+        return 13;
+    }
+
     /* Overflow solve preserves committed sequence 1 atomically. */
     gishur_decl too_many[17];
     for (uint32_t i = 0U; i < 17U; i++) {

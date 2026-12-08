@@ -100,6 +100,16 @@ int main() {
     check_near(grow_box.width, 200.0f, __LINE__);
     check(std::strcmp(gishur_status_name(GISHUR_OK), "ok") == 0, __LINE__);
 
+    gishur_rect vis{};
+    check(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(2U), nullptr, &vis), __LINE__);
+    check_near(vis.y, 0.0f, __LINE__);
+    check_near(vis.height, 15.0f, __LINE__);
+    gishur_hit_result hit{};
+    const gishur_hit_config hcfg = gishur_hit_config_default();
+    check(gishur_ctx_hit_test(ctx, 100.0f, 10.0f, &hcfg, &hit), __LINE__);
+    check(hit.id.value == 3U, __LINE__);
+    check(gishur_ctx_hit_test_all(ctx, 100.0f, 10.0f, &hcfg, nullptr, 0U) == 2U, __LINE__);
+
     std::array<gishur_track_spec, 2> tracks{};
     tracks[0].kind = GISHUR_TRACK_FIXED;
     tracks[0].preferred_size = 100.0f;

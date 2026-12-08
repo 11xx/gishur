@@ -17,7 +17,7 @@
 
 - `include/gishur.h` — public C11/C++26 polyglot header (exposes zero `suhush/` types).
 - `suhush/` — privately integrated freestanding C11 foundation (checked arithmetic, bump arena with savepoints, strict RFC 3629 UTF-8 decoder/validator, freestanding memory and storage-backing helpers).
-- `src/` — modular C11 engine sources (`gishur.c`, `gishur_cache.c`, `gishur_solve.c`, `gishur_tracks.c`, `gishur_private.h`).
+- `src/` — modular C11 engine sources (`gishur.c`, `gishur_cache.c`, `gishur_hit.c`, `gishur_solve.c`, `gishur_tracks.c`, `gishur_private.h`).
 - `gishur_unity.c` — optional single-translation-unit entry point.
 - `VERSION`, `gishur.pc.in` — library version and `pkg-config` template.
 - `tests/` — unit tests for `suhush/`, core layout solver, C++26 polyglot interop, bare `wasm32` zero-import verification, installed-package consumers, and qualification suites under `tests/qual/` (`wasm_budget/`, `clay_compat/`, `dense_table/`).

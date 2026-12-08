@@ -135,6 +135,16 @@ int main(void) {
     check_near(spacer.width, 242.0f, __LINE__);
     check(strcmp(gishur_status_name(GISHUR_OK), "ok") == 0, __LINE__);
 
+    gishur_rect spacer_vis = {0};
+    check(gishur_ctx_node_visible_rect(ctx, gishur_node_idx_make(2U), NULL, &spacer_vis), __LINE__);
+    check_near(spacer_vis.x, 46.0f, __LINE__);
+    check_near(spacer_vis.y, 0.0f, __LINE__);
+    check_near(spacer_vis.height, 14.0f, __LINE__);
+    gishur_hit_result hit = {0};
+    check(gishur_ctx_hit_test(ctx, 60.0f, 5.0f, NULL, &hit), __LINE__);
+    check(hit.id.value == 3U, __LINE__);
+    check(gishur_ctx_hit_test_all(ctx, 60.0f, 5.0f, NULL, NULL, 0U) == 2U, __LINE__);
+
     gishur_track_spec tracks[2] = {
         {
             .kind = GISHUR_TRACK_FIXED,

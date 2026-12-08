@@ -457,6 +457,32 @@ typedef struct gishur_frame {
     const gishur_paragraph_entry *paragraphs;
 } gishur_frame;
 
+/* Axis-aligned rectangle with half-open bounds [x, x+width) x [y, y+height). */
+typedef struct gishur_rect {
+    float x;
+    float y;
+    float width;
+    float height;
+} gishur_rect;
+
+/* Optional renderer snapping callback mapping logical rect at per-axis scale (scale_x, scale_y)
+ * into snapped device-pixel rect. */
+typedef gishur_rect (*gishur_snap_rect_fn)(void *user_data, gishur_rect logical_rect, float scale_x, float scale_y);
+
+typedef struct gishur_hit_config {
+    float scale_x; /* <= 0 treated as 1.0f */
+    float scale_y; /* <= 0 treated as 1.0f */
+    gishur_snap_rect_fn snap; /* nullable: NULL scales by (scale_x, scale_y) */
+    void *snap_user_data; /* nullable */
+    uint32_t flags; /* reserved, must be 0 */
+} gishur_hit_config;
+
+typedef struct gishur_hit_result {
+    gishur_node_idx node;
+    gishur_id id;
+    gishur_rect visible_rect; /* clip-intersected rect in target space */
+} gishur_hit_result;
+
 /* Returns 0 if limits are invalid or required byte count overflows size_t. */
 size_t gishur_required_memory(const gishur_limits *limits);
 gishur_status gishur_init(gishur_mem_desc mem, const gishur_limits *limits, gishur_ctx **out_ctx);
@@ -493,6 +519,15 @@ void gishur_cache_clear(gishur_ctx *ctx);
 /* out_idx and out_box are nullable; populated only when returning true. */
 bool gishur_frame_find_box(const gishur_frame *frame, gishur_id id, gishur_node_idx *out_idx, gishur_box *out_box);
 bool gishur_frame_find_paragraph(const gishur_frame *frame, gishur_node_idx node, gishur_paragraph_result *out_result);
+
+/* Clip-aware, half-open, topmost-first hit-testing on the committed frame.
+ * config, out_rect, out_hit, and out_hits (when out_cap == 0) are nullable. */
+bool gishur_ctx_node_visible_rect(const gishur_ctx *ctx, gishur_node_idx node, const gishur_hit_config *config,
+                                  gishur_rect *out_rect);
+bool gishur_ctx_hit_test(const gishur_ctx *ctx, float px, float py, const gishur_hit_config *config,
+                         gishur_hit_result *out_hit);
+uint32_t gishur_ctx_hit_test_all(const gishur_ctx *ctx, float px, float py, const gishur_hit_config *config,
+                                 gishur_hit_result *out_hits, uint32_t out_cap);
 
 const char *gishur_status_name(gishur_status status);
 const char *gishur_reason_name(gishur_reason reason);
@@ -648,6 +683,16 @@ static inline gishur_limits gishur_limits_default(void) {
     lim.max_text_calls = 256U;
     lim.max_cache_entries = 128U;
     return lim;
+}
+
+static inline gishur_hit_config gishur_hit_config_default(void) {
+    gishur_hit_config cfg;
+    cfg.scale_x = 1.0f;
+    cfg.scale_y = 1.0f;
+    cfg.snap = NULL;
+    cfg.snap_user_data = NULL;
+    cfg.flags = 0U;
+    return cfg;
 }
 
 static inline gishur_decl gishur_decl_default(gishur_id id, gishur_node_idx parent) {
