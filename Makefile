@@ -34,8 +34,9 @@ BASE_DEFINE := -DGISHUR_BASE_PREFIX=gishur_base_
 LIB_CFLAGS := $(strip $(CFLAGS) $(C11_COMMON_FLAGS) $(if $(IS_CLANG),-Wcomma) -O2 $(INC_FLAGS) $(BASE_DEFINE))
 
 LIB_SRCS := suhush/suhush.c src/gishur.c src/gishur_cache.c src/gishur_hit.c src/gishur_solve.c src/gishur_tracks.c
+SUHUSH_FULL_SRCS := suhush/suhush.c suhush/text.c
 LIB_HEADERS := include/gishur.h src/gishur_private.h \
-	suhush/suhush.h suhush/arena.h suhush/checked.h suhush/mem.h suhush/prefix.h suhush/utf8.h
+	suhush/suhush.h suhush/arena.h suhush/checked.h suhush/mem.h suhush/prefix.h suhush/text.h suhush/utf8.h
 LIB_OBJ_DIR := $(BUILD_DIR)/obj
 LIB_OBJS := $(patsubst %.c,$(LIB_OBJ_DIR)/%.o,$(LIB_SRCS))
 UNITY_SRC := gishur_unity.c
@@ -76,10 +77,10 @@ install: $(BUILD_DIR)/libgishur.a $(BUILD_DIR)/gishur.pc
 
 test-c11-gcc: | $(BUILD_DIR)
 	$(CC_GCC) $(C11_GCC_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
-		suhush/suhush.c tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_gcc_o0
+		$(SUHUSH_FULL_SRCS) tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_gcc_o0
 	$(BUILD_DIR)/test_suhush_gcc_o0
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
-		suhush/suhush.c tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_gcc_o2
+		$(SUHUSH_FULL_SRCS) tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_gcc_o2
 	$(BUILD_DIR)/test_suhush_gcc_o2
 	$(CC_GCC) $(C11_GCC_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
 		$(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_gcc_o0
@@ -95,19 +96,24 @@ test-c11-gcc: | $(BUILD_DIR)
 	$(BUILD_DIR)/test_fuzz_gcc_o2
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_standalone_gcc.o
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
+		suhush/text.c -o $(BUILD_DIR)/suhush_text_standalone_gcc.o
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_gishur_gcc.o
+	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
+		suhush/text.c -o $(BUILD_DIR)/suhush_text_gishur_gcc.o
 	$(CC_GCC) $(C11_GCC_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
-		$(BUILD_DIR)/suhush_standalone_gcc.o $(BUILD_DIR)/suhush_gishur_gcc.o tests/test_suhush.c \
+		$(BUILD_DIR)/suhush_standalone_gcc.o $(BUILD_DIR)/suhush_text_standalone_gcc.o \
+		$(BUILD_DIR)/suhush_gishur_gcc.o $(BUILD_DIR)/suhush_text_gishur_gcc.o tests/test_suhush.c \
 		-o $(BUILD_DIR)/test_dual_prefix_gcc
 	$(BUILD_DIR)/test_dual_prefix_gcc
 
 test-c11-clang: | $(BUILD_DIR)
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
-		suhush/suhush.c tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_clang_o0
+		$(SUHUSH_FULL_SRCS) tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_clang_o0
 	$(BUILD_DIR)/test_suhush_clang_o0
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
-		suhush/suhush.c tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_clang_o2
+		$(SUHUSH_FULL_SRCS) tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_clang_o2
 	$(BUILD_DIR)/test_suhush_clang_o2
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O0 $(INC_FLAGS) $(BASE_DEFINE) \
 		$(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_clang_o0
@@ -123,10 +129,15 @@ test-c11-clang: | $(BUILD_DIR)
 	$(BUILD_DIR)/test_fuzz_clang_o2
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_standalone_clang.o
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ -c \
+		suhush/text.c -o $(BUILD_DIR)/suhush_text_standalone_clang.o
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
 		suhush/suhush.c -o $(BUILD_DIR)/suhush_gishur_clang.o
+	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) -c \
+		suhush/text.c -o $(BUILD_DIR)/suhush_text_gishur_clang.o
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O2 $(INC_FLAGS) $(BASE_DEFINE) \
-		$(BUILD_DIR)/suhush_standalone_clang.o $(BUILD_DIR)/suhush_gishur_clang.o tests/test_suhush.c \
+		$(BUILD_DIR)/suhush_standalone_clang.o $(BUILD_DIR)/suhush_text_standalone_clang.o \
+		$(BUILD_DIR)/suhush_gishur_clang.o $(BUILD_DIR)/suhush_text_gishur_clang.o tests/test_suhush.c \
 		-o $(BUILD_DIR)/test_dual_prefix_clang
 	$(BUILD_DIR)/test_dual_prefix_clang
 
@@ -164,7 +175,7 @@ test-cpp26-clangxx: | $(BUILD_DIR)
 
 test-asan: | $(BUILD_DIR)
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
-		$(INC_FLAGS) $(BASE_DEFINE) suhush/suhush.c tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_asan
+		$(INC_FLAGS) $(BASE_DEFINE) $(SUHUSH_FULL_SRCS) tests/test_suhush.c -o $(BUILD_DIR)/test_suhush_asan
 	$(BUILD_DIR)/test_suhush_asan
 	$(CC_CLANG) $(C11_CLANG_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer \
 		$(INC_FLAGS) $(BASE_DEFINE) $(LIB_SRCS) tests/test_core.c -o $(BUILD_DIR)/test_core_asan
@@ -191,6 +202,14 @@ test-wasm32: | $(BUILD_DIR)
 		$(BUILD_DIR)/gishur_test.wasm
 	@if command -v node >/dev/null 2>&1; then \
 		node -e 'const fs=require("fs");const m=new WebAssembly.Module(fs.readFileSync("$(BUILD_DIR)/gishur_test.wasm"));const i=new WebAssembly.Instance(m,{});const rc=i.exports.wasm_run_smoke();const w=i.exports.wasm_last_box_width();console.log("wasm32 runtime smoke: rc="+rc+" width="+w);if(rc!==0||Math.abs(w-258)>1e-3)process.exit(1);'; \
+	fi
+	$(CC_CLANG) --target=wasm32 -O2 -ffreestanding -nostdlib \
+		-Wl,--no-entry -Wl,--export-all \
+		$(C11_CLANG_FLAGS) $(INC_FLAGS) -DSUHUSH_PREFIX=suhush_ \
+		$(SUHUSH_FULL_SRCS) -o $(BUILD_DIR)/suhush_text.wasm
+	$(PYTHON) scripts/check_wasm.py $(BUILD_DIR)/suhush_text.wasm
+	@if command -v node >/dev/null 2>&1; then \
+		node -e 'const fs=require("fs");const m=new WebAssembly.Module(fs.readFileSync("$(BUILD_DIR)/suhush_text.wasm"));const i=new WebAssembly.Instance(m,{});const mem=new Uint8Array(i.exports.memory.buffer);const base=i.exports.__heap_base.value;const b=new TextEncoder().encode("hi \u0e1c\u0e39\u0e49 \ud83c\udde7\ud83c\uddf7");mem.set(b,base);const g=i.exports.suhush_grapheme_next(base,b.length,3);const w=i.exports.suhush_word_next(base,b.length,2);console.log("wasm32 suhush_text smoke: g="+g+" w="+w);if(g!==12||w!==12)process.exit(1);'; \
 	fi
 
 test-qual: | $(BUILD_DIR)
